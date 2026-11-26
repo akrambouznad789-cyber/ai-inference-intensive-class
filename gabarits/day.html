@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Day {{NUMBER}} · {{TITLE}} | AI Inference Intensive Class</title>
+<meta name="description" content="{{IDEA}}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body class="classe-inference">
+<main class="page-jour">
+  <p class="retour"><a href="../../index.html">The 140-day route</a></p>
+
+  <header class="entete">
+    <p class="surtitre">Day {{NUMBER}} of 140 · Phase {{PHASE_NUMBER}}: {{PHASE_NAME}}</p>
+    <div class="compteur" role="img" aria-label="Day {{NUMBER}} of 140"><span style="width: calc({{NUMBER}} / 140 * 100%)"></span></div>
+    <h1>{{TITLE}}</h1>
+    <p class="chapeau">{{IDEA}}</p>
+  </header>
+
+  <section id="notions">
+    <h2><span class="numero">1</span>Notions</h2>
+    {{NOTIONS}}
+  </section>
+
+  <section id="demo">
+    <h2><span class="numero">2</span>Demo</h2>
+    {{DEMO}}
+  </section>
+
+  <section id="mots">
+    <h2><span class="numero">3</span>What I did, in my words</h2>
+    <p class="a-ecrire">TO BE WRITTEN BY AKRAM: what I ran and measured, what I understood, what surprised me, with the figure from my notebook.</p>
+  </section>
+
+  <section id="sources" class="sources">
+    <h2>Sources</h2>
+    <!-- One card per resource, pointing to the exact passage. Icons: video (triangle), reading (lines), paper (page).
+    <li class="carte-source">
+      <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · site or author</p>
+      <h3>Title of the guide or article</h3>
+      <p class="passage">Section "Name of the section"</p>
+      <a class="bouton-source" href="https://example.org/guide#section">Read the section ↗</a>
+    </li>
+    Video icon: <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg> (button: "Watch from 2:00 ↗", link with &amp;t=120s)
+    Paper icon: <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5.5L12.5 4.5v10h-8.5z M9.5 1.5v3h3" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linejoin="round"/></svg>
+    An optional <p class="citation"> quotes one sentence of the source, with its author. -->
+    <ul class="cartes-sources">
+      {{SOURCES}}
+    </ul>
+    <p class="attribution">Notions and demo: the AI assistant. Notebook, measurement and words: Akram, code written step by step with the AI assistant.</p>
+  </section>
+</main>
+</body>
+</html>

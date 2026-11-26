@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI Inference Intensive Class</title>
+<meta name="description" content="A 140-day intensive class on running models on your own hardware: memory, quantization, serving, mixture of experts, up to a private appliance measured before and after. Theory first, one page per day.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="classe-inference">
+<main class="page-jours">
+  <nav aria-label="Related pages">
+    <ul class="liens-haut">
+      <li><a href="https://akrambouznad789-cyber.github.io/roadmap-ia/">← Home · both classes</a></li>
+      <li><a href="https://akrambouznad789-cyber.github.io/applied-ai-intensive-class/">Sister class: Applied AI Intensive Class ↗</a></li>
+    </ul>
+  </nav>
+
+  <header class="entete">
+    <p class="surtitre">Class 2 of 2 · 6 phases · 140 days</p>
+    <h1>AI Inference Intensive Class</h1>
+    <p class="chapeau">Running models on your own hardware: memory, quantization, serving, mixture of experts, up to a private appliance measured before and after. Theory first, then a measurement on this laptop, then a page that keeps the trace. A lab every 5 to 10 days.</p>
+  </header>
+
+  <section aria-labelledby="route-title">
+    <h2 id="route-title">The route</h2>
+    <ol class="ligne-phases" id="phase-line"></ol>
+    <p class="reperes-jours" aria-hidden="true"><span>Day 1</span><span>Day 140</span></p>
+  </section>
+
+  <section aria-labelledby="progress-title">
+    <h2 id="progress-title" class="sr-titre">Progress</h2>
+    <p class="compte"><strong id="count">0</strong><span id="count-text">day published out of 140</span></p>
+    <p class="legende">
+      <span><i class="case faite" aria-hidden="true"></i> published day</span>
+      <span><i class="case" aria-hidden="true"></i> upcoming</span>
+      <span><i class="case projet" aria-hidden="true"></i> lab day</span>
+    </p>
+    <div class="phases" id="phases"></div>
+  </section>
+
+  <section aria-labelledby="list-title">
+    <h2 id="list-title">Published days</h2>
+    <ol class="liste-jours" id="day-list"></ol>
+    <p class="note" id="empty-list" hidden>No day published yet: Day 1 opens phase 1.</p>
+  </section>
+
+  <section aria-labelledby="recipe-title">
+    <h2 id="recipe-title">One day, always in the same order</h2>
+    <ol class="recette">
+      <li><strong>Recall</strong><span class="quoi">one or two review questions</span></li>
+      <li><strong>Theory</strong><span class="quoi">diagram, worked numeric example, pseudo-code, then the exact passage of a source</span></li>
+      <li><strong>Notebook</strong><span class="quoi">the idea, copied by hand</span></li>
+      <li><strong>Practice</strong><span class="quoi">a measurement on this laptop: memory, latency or tokens per second</span></li>
+      <li><strong>Trace</strong><span class="quoi">the page of the day</span></li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="before-title">
+    <h2 id="before-title">Before Day 1</h2>
+    <p>Three applied machine-learning projects and two stations, in French, are published on the <a href="https://akrambouznad789-cyber.github.io/roadmap-ia/">home page of the path</a>. This class starts from the machine itself: what a model is once it sits in memory.</p>
+  </section>
+
+  <p class="attribution">Layout and demos: the AI assistant. Notebooks, measurements and words: Akram.</p>
+</main>
+
+<!-- The only thing to update each day: one line per published day, for example
+     { "number": 1, "title": "A model is a file of numbers" } -->
+<script type="application/json" id="published-days">
+[
+  { "number": 1, "title": "A model is a file of numbers" }
+]
+</script>
+
+<!-- The phases of the class. The showcase site (akrambouznad789-cyber.github.io) reads this block and the published days;
+     the home page of the path (repository roadmap-ia) repeats their names and bounds. -->
+<script type="application/json" id="phases-of-the-class">
+[
+  { "number": 1, "name": "Foundations & the machine", "first": 1, "last": 16, "labs": [5, 10, 15],
+    "content": "the mental model of a model · parameters and memory · RAM vs VRAM · engine vs model · Linux and the shell · CPU vs GPU · memory hierarchy · roofline" },
+  { "number": 2, "name": "Running models", "first": 17, "last": 40, "labs": [23, 31, 39],
+    "content": "engines and formats (GGUF, llama.cpp, Ollama) · the inference loop · tokenization and sampling · context and prefill cost · quantization from 16 to 4 bits" },
+  { "number": 3, "name": "Attention & serving", "first": 41, "last": 70, "labs": [47, 54, 61, 68],
+    "content": "attention and the KV cache · grouped-query attention · from script to service · batching · throughput vs latency · comparing engines · profiling" },
+  { "number": 4, "name": "The frontier", "first": 71, "last": 98, "labs": [77, 84, 91, 97],
+    "content": "mixture of experts · offloading across GPU, RAM and SSD · speculative decoding · GPU kernels in miniature (Triton) · reading systems research" },
+  { "number": 5, "name": "Production & edge", "first": 99, "last": 122, "labs": [106, 114, 121],
+    "content": "Docker and reproducibility · observability (time to first token, p50 and p99) · porting one model to several targets" },
+  { "number": 6, "name": "Capstone", "first": 123, "last": 140, "labs": [131, 140],
+    "content": "sizing a private system · the appliance, built and measured before and after · final defense" }
+]
+</script>
+
+<script>
+  const NUMBER_OF_DAYS = 140;
+  const PHASES = JSON.parse(document.getElementById("phases-of-the-class").textContent);
+
+  const publishedDays = JSON.parse(document.getElementById("published-days").textContent);
+  const titleByDay = new Map(publishedDays.map((day) => [day.number, day.title]));
+  const addressOfDay = (number) => `days/day-${String(number).padStart(3, "0")}/`;
+
+  function drawSegment(phase) {
+    const link = document.createElement("a");
+    link.href = `#phase-${phase.number}`;
+    link.textContent = phase.number;
+    link.title = `Phase ${phase.number} · ${phase.name} · days ${phase.first} to ${phase.last}`;
+    link.setAttribute("aria-label", link.title);
+    const segment = document.createElement("li");
+    segment.style.setProperty("--jours", phase.last - phase.first + 1);
+    segment.append(link);
+    return segment;
+  }
+
+  function drawPhase(phase) {
+    const block = document.createElement("div");
+    block.className = "phase";
+    block.id = `phase-${phase.number}`;
+    const heading = document.createElement("h3");
+    const label = document.createElement("span");
+    label.className = "numero";
+    label.textContent = `Phase ${phase.number}`;
+    heading.append(label, document.createTextNode(`${phase.name} · days ${phase.first} to ${phase.last}`));
+    const content = document.createElement("p");
+    content.className = "contenu";
+    content.textContent = phase.content;
+
+    const squares = document.createElement("ul");
+    squares.className = "cases";
+    for (let number = phase.first; number <= phase.last; number += 1) {
+      const titleOfDay = titleByDay.get(number);
+      const isLab = phase.labs.includes(number);
+      const description = `Day ${number}${isLab ? ", lab" : ""}${titleOfDay ? `: ${titleOfDay}` : ", upcoming"}`;
+      const mark = document.createElement(titleOfDay ? "a" : "span");
+      mark.className = ["case", titleOfDay ? "faite" : "", isLab ? "projet" : ""].join(" ").trim();
+      mark.title = description;
+      mark.setAttribute("aria-label", description);
+      if (titleOfDay) {
+        mark.href = addressOfDay(number);
+      } else {
+        mark.setAttribute("role", "img");
+      }
+      const item = document.createElement("li");
+      item.append(mark);
+      squares.append(item);
+    }
+    block.append(heading, content, squares);
+    return block;
+  }
+
+  document.getElementById("phase-line").append(...PHASES.map(drawSegment));
+  document.getElementById("phases").append(...PHASES.map(drawPhase));
+
+  const publishedCount = publishedDays.length;
+  document.getElementById("count").textContent = publishedCount;
+  document.getElementById("count-text").textContent =
+    `${publishedCount === 1 ? "day" : "days"} published out of ${NUMBER_OF_DAYS}`;
+
+  const list = document.getElementById("day-list");
+  for (const day of [...publishedDays].sort((a, b) => a.number - b.number)) {
+    const link = document.createElement("a");
+    link.href = addressOfDay(day.number);
+    link.textContent = `Day ${day.number} · ${day.title}`;
+    const item = document.createElement("li");
+    item.append(link);
+    list.append(item);
+  }
+  list.hidden = publishedCount === 0;
+  document.getElementById("empty-list").hidden = publishedCount > 0;
+</script>
+</body>
+</html>

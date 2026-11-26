@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Day 1 · A model is a file of numbers | AI Inference Intensive Class</title>
+<meta name="description" content="A model is a file full of numbers called weights. Running it means loading those numbers into memory, then multiplying.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../../style.css">
+<style>
+  #mots img { display: block; max-width: 100%; height: auto; }
+</style>
+</head>
+<body class="classe-inference">
+<main class="page-jour">
+  <p class="retour"><a href="../../index.html">The 140-day route</a></p>
+
+  <header class="entete">
+    <p class="surtitre">Day 1 of 140 · Phase 1: Foundations &amp; the machine</p>
+    <div class="compteur" role="img" aria-label="Day 1 of 140"><span style="width: calc(1 / 140 * 100%)"></span></div>
+    <h1>A model is a file of numbers</h1>
+    <p class="chapeau">A model is a file full of numbers called weights. Running it means loading those numbers into memory, then multiplying.</p>
+  </header>
+
+  <section id="notions">
+    <h2><span class="numero">1</span>Notions</h2>
+    <p>Before any optimization, one idea frames everything that follows: a model does not "think" somewhere in the cloud. It is a file of numbers on a disk. To answer, a program called the engine copies those numbers into memory and multiplies them with the input.</p>
+
+    <figure class="carte">
+      <div class="defilant">
+        <svg class="schema" viewBox="0 0 720 170" role="img" aria-labelledby="schema-title schema-desc">
+          <title id="schema-title">From the weights file to the next token</title>
+          <desc id="schema-desc">The file model.gguf holds about 3.2 billion weights. The engine loads them into RAM, about 2 GB still to be measured, then multiplies the input by the weights; the result picks the next token.</desc>
+          <defs>
+            <marker id="arrow-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path class="pointe" d="M0,0 L10,5 L0,10 Z"/>
+            </marker>
+          </defs>
+          <rect class="boite" x="16" y="50" width="170" height="74" rx="8"/>
+          <text class="svg-texte-fort" x="101" y="78" text-anchor="middle">model.gguf</text>
+          <text class="svg-texte" x="101" y="98" text-anchor="middle">≈ 3.2 billion weights</text>
+          <text class="svg-texte" x="101" y="114" text-anchor="middle">on the disk</text>
+          <rect class="boite" x="268" y="50" width="170" height="74" rx="8"/>
+          <text class="svg-texte-fort" x="353" y="78" text-anchor="middle">RAM</text>
+          <text class="svg-texte" x="353" y="98" text-anchor="middle">the weights, loaded</text>
+          <text class="svg-texte" x="353" y="114" text-anchor="middle">≈ 2 GB, to measure</text>
+          <rect class="boite-accent" x="520" y="50" width="184" height="74" rx="8"/>
+          <text class="svg-texte-fort" x="612" y="78" text-anchor="middle">input × weights</text>
+          <text class="svg-texte" x="612" y="98" text-anchor="middle">the multiply,</text>
+          <text class="svg-texte" x="612" y="114" text-anchor="middle">done here by the CPU</text>
+          <line class="fleche" x1="188" y1="87" x2="264" y2="87" marker-end="url(#arrow-head)"/>
+          <line class="fleche" x1="440" y1="87" x2="516" y2="87" marker-end="url(#arrow-head)"/>
+          <text class="svg-texte" x="226" y="76" text-anchor="middle">load</text>
+          <text class="svg-texte" x="478" y="76" text-anchor="middle">run</text>
+          <text class="svg-texte-fort" x="612" y="152" text-anchor="middle">→ the next token</text>
+        </svg>
+      </div>
+      <figcaption>Running a model means loading the weights into memory, then multiplying. The file size on this laptop is still to be measured with <code>ollama list</code>.</figcaption>
+    </figure>
+
+    <h3>A worked mini-example, by hand</h3>
+    <p>A tiny model with 3 inputs and 2 outputs holds 6 weights, arranged as a 3 × 2 matrix <code>W</code>. One input <code>x</code> (3 numbers) becomes one output <code>y</code> (2 numbers) by multiplying.</p>
+    <div class="defilant">
+      <table class="chiffres">
+        <thead>
+          <tr><th>Input</th><th>Weight to y[0]</th><th>Weight to y[1]</th><th>Product to y[0]</th><th>Product to y[1]</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>x[0] = 1</td><td>1</td><td>2</td><td>1</td><td>2</td></tr>
+          <tr><td>x[1] = 1</td><td>3</td><td>4</td><td>3</td><td>4</td></tr>
+          <tr><td>x[2] = 1</td><td>5</td><td>6</td><td>5</td><td>6</td></tr>
+        </tbody>
+        <tfoot>
+          <tr><td>Sum</td><td></td><td></td><td>y[0] = 9</td><td>y[1] = 12</td></tr>
+        </tfoot>
+      </table>
+    </div>
+    <p>A real model does exactly this, with billions of weights instead of 6. That is why the matrix product is the whole game, and why the rest of this class keeps asking where the weights live and how fast they can be read.</p>
+
+    <h3>The recipe</h3>
+<pre class="pseudo">weights ← load("model.gguf")   # ≈ 3.2 billion numbers
+x       ← tokenize(prompt)       # the input, as numbers
+y       ← x @ weights            # the multiply (matrix product)
+next    ← argmax(y)              # pick the next token</pre>
+
+    <h3>What to read</h3>
+    <p>inference-engineering.com, <a href="https://inference-engineering.com/guide-training-vs-inference.html">guide 01, “Training vs. Inference”</a>, the section “What inference does”. What to look for: training writes the weights; inference only reads them, all of them, for every new token. Then the two definitions at the very top of Philip Kiely’s <em>Inference Engineering</em>, <a href="https://www.baseten.co/inference-engineering/book/00-inference/">chapter 0, “Inference”</a>.</p>
+  </section>
+
+  <section id="demo">
+    <h2><span class="numero">2</span>Demo</h2>
+    <div class="carte">
+      <div class="commandes" role="group" aria-label="The three inputs">
+        <label class="curseur">x[0] <input type="range" id="input-0" min="0" max="5" step="1" value="1"> <output id="input-0-value">1</output></label>
+        <label class="curseur">x[1] <input type="range" id="input-1" min="0" max="5" step="1" value="1"> <output id="input-1-value">1</output></label>
+        <label class="curseur">x[2] <input type="range" id="input-2" min="0" max="5" step="1" value="1"> <output id="input-2-value">1</output></label>
+      </div>
+      <p class="lecture" id="readout" aria-live="polite"></p>
+      <div class="defilant">
+        <table class="chiffres">
+          <thead><tr><th>Input</th><th>Product to y[0]</th><th>Product to y[1]</th></tr></thead>
+          <tbody id="product-rows"></tbody>
+          <tfoot><tr><td>Sum</td><td id="sum-0"></td><td id="sum-1"></td></tr></tfoot>
+        </table>
+      </div>
+      <p class="note">The same 6 weights as above, chosen to be computed by hand. Each output is a sum of three products: move one input and watch which products change.</p>
+    </div>
+  </section>
+
+  <section id="mots">
+    <h2><span class="numero">3</span>What I did, in my words</h2>
+    <p>I built a simple matrix multiplication model, then, using the same basic concepts, did the same thing again while growing the size of the matrices exponentially. The computational work takes time according to the scale of the calculation: the more weights there are, the more time it takes, in direct proportion, with a fixed multiplier. That is why the points form a straight line on the log scale.</p>
+    <figure>
+      <picture>
+        <source srcset="time_vs_weights_sombre.png" media="(prefers-color-scheme: dark)">
+        <img src="time_vs_weights_clair.png" width="925" height="599" alt="The median time of one x @ W on this laptop's CPU, by number of weights, both axes on a log scale. From about 1 million to 268 million weights, the points follow the dashed line where 4 times more weights give 4 times more time, up to 39 ms for 268 million weights. The two smallest matrices, 65,536 and 262,144 weights, are faster than the line.">
+      </picture>
+      <figcaption>Median of 20 runs of <code>x @ W</code> per size, with float32 weights, on this laptop's CPU (Intel Core i5-1135G7, 4 cores). The two smallest matrices sit below the line: still to be explained.</figcaption>
+    </figure>
+    <p>For me, the key passage is in guide 01: “The confusion arises because both phases use the same artefact — a neural network — running on the same hardware — a GPU.” And above all: “But the context is completely different. Training runs <code>model.forward()</code> to collect gradients it will use to update the model. Inference runs <code>model.forward()</code> to produce an output it will return to a user. The objectives, constraints, and optimisation strategies diverge from that point.”</p>
+    <p>My notebook: <a href="https://github.com/akrambouznad789-cyber/ai-inference-intensive-class/blob/main/docs/days/day-001/day-001.ipynb">day-001.ipynb</a> · the measurements: <a href="time_vs_weights.csv">time_vs_weights.csv</a>.</p>
+  </section>
+
+  <section id="sources" class="sources">
+    <h2>Sources</h2>
+    <ul class="cartes-sources">
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · inference-engineering.com</p>
+        <h3>Guide 01: Training vs. Inference</h3>
+        <p class="passage">Sections “What inference does” and “Why engineers confuse them”</p>
+        <p class="citation">“No weights are updated. The model is frozen.”</p>
+        <a class="bouton-source" href="https://inference-engineering.com/guide-training-vs-inference.html">Read the guide ↗</a>
+      </li>
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · Philip Kiely, Baseten Books</p>
+        <h3><em>Inference Engineering</em>, Chapter 0: Inference</h3>
+        <p class="passage">The two definitions at the top of the chapter</p>
+        <p class="citation">“Training: The process of learning model weights from data.”</p>
+        <a class="bouton-source" href="https://www.baseten.co/inference-engineering/book/00-inference/">Read the chapter ↗</a>
+      </li>
+    </ul>
+    <p class="attribution">Notions, demo and notebook code: the AI assistant. Predictions, measurement on this laptop and words: Akram. English translation of his words: the AI assistant.</p>
+  </section>
+</main>
+
+<script>
+  const WEIGHTS = [[1, 2], [3, 4], [5, 6]];  // 3 inputs × 2 outputs = 6 weights
+  const sliders = WEIGHTS.map((_, inputIndex) => document.getElementById(`input-${inputIndex}`));
+
+  function cell(text) {
+    const tableCell = document.createElement("td");
+    tableCell.textContent = text;
+    return tableCell;
+  }
+
+  function render() {
+    const inputs = sliders.map((slider) => Number(slider.value));
+    const outputs = [0, 1].map((outputIndex) =>
+      inputs.reduce((sum, value, inputIndex) => sum + value * WEIGHTS[inputIndex][outputIndex], 0));
+
+    const rows = inputs.map((value, inputIndex) => {
+      document.getElementById(`input-${inputIndex}-value`).textContent = value;
+      const row = document.createElement("tr");
+      row.append(
+        cell(`x[${inputIndex}] = ${value}`),
+        cell(`${value} × ${WEIGHTS[inputIndex][0]} = ${value * WEIGHTS[inputIndex][0]}`),
+        cell(`${value} × ${WEIGHTS[inputIndex][1]} = ${value * WEIGHTS[inputIndex][1]}`),
+      );
+      return row;
+    });
+    document.getElementById("product-rows").replaceChildren(...rows);
+    document.getElementById("sum-0").textContent = `y[0] = ${outputs[0]}`;
+    document.getElementById("sum-1").textContent = `y[1] = ${outputs[1]}`;
+
+    const readout = document.getElementById("readout");
+    const strong = document.createElement("strong");
+    strong.textContent = `x = [${inputs.join(", ")}] → y = x · W = [${outputs.join(", ")}]`;
+    readout.replaceChildren(strong);
+  }
+
+  for (const slider of sliders) slider.addEventListener("input", render);
+  render();
+</script>
+</body>
+</html>
