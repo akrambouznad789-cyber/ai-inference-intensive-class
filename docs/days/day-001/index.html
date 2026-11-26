@@ -7,7 +7,7 @@
 <meta name="description" content="A model is a file full of numbers called weights. Running it means loading those numbers into memory, then multiplying.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,300..600;1,300..600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,300..500&display=swap">
 <link rel="stylesheet" href="../../style.css">
 <style>
   #mots img { display: block; max-width: 100%; height: auto; }
@@ -15,7 +15,13 @@
 </head>
 <body class="classe-inference">
 <main class="page-jour">
-  <p class="retour"><a href="../../index.html">The 140-day route</a></p>
+  <nav class="barre" aria-label="Related pages">
+    <a class="signature" href="https://akrambouznad789-cyber.github.io/"><svg viewBox="0 0 30 10" aria-hidden="true"><circle cx="4" cy="5" r="3.2" fill="currentColor"/><line x1="7.6" y1="5" x2="22.4" y2="5" stroke="currentColor" stroke-width="1.4"/><circle cx="26" cy="5" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>akram bouznad</a>
+    <ul class="liens-haut">
+      <li><a href="../../index.html">← The 140-day route</a></li>
+      <li><a href="https://akrambouznad789-cyber.github.io/roadmap-ia/">Roadmap</a></li>
+    </ul>
+  </nav>
 
   <header class="entete">
     <p class="surtitre">Day 1 of 140 · Phase 1: Foundations &amp; the machine</p>
@@ -113,10 +119,7 @@ next    ← argmax(y)              # pick the next token</pre>
     <h2><span class="numero">3</span>What I did, in my words</h2>
     <p>I built a simple matrix multiplication model, then, using the same basic concepts, did the same thing again while growing the size of the matrices exponentially. The computational work takes time according to the scale of the calculation: the more weights there are, the more time it takes, in direct proportion, with a fixed multiplier. That is why the points form a straight line on the log scale.</p>
     <figure>
-      <picture>
-        <source srcset="time_vs_weights_sombre.png" media="(prefers-color-scheme: dark)">
-        <img src="time_vs_weights_clair.png" width="925" height="599" alt="The median time of one x @ W on this laptop's CPU, by number of weights, both axes on a log scale. From about 1 million to 268 million weights, the points follow the dashed line where 4 times more weights give 4 times more time, up to 39 ms for 268 million weights. The two smallest matrices, 65,536 and 262,144 weights, are faster than the line.">
-      </picture>
+      <img src="time_vs_weights_sombre.png" width="925" height="599" alt="The median time of one x @ W on this laptop's CPU, by number of weights, both axes on a log scale. From about 1 million to 268 million weights, the points follow the dashed line where 4 times more weights give 4 times more time, up to 39 ms for 268 million weights. The two smallest matrices, 65,536 and 262,144 weights, are faster than the line.">
       <figcaption>Median of 20 runs of <code>x @ W</code> per size, with float32 weights, on this laptop's CPU (Intel Core i5-1135G7, 4 cores). The two smallest matrices sit below the line: still to be explained.</figcaption>
     </figure>
     <p>For me, the key passage is in guide 01: “The confusion arises because both phases use the same artefact — a neural network — running on the same hardware — a GPU.” And above all: “But the context is completely different. Training runs <code>model.forward()</code> to collect gradients it will use to update the model. Inference runs <code>model.forward()</code> to produce an output it will return to a user. The objectives, constraints, and optimisation strategies diverge from that point.”</p>
