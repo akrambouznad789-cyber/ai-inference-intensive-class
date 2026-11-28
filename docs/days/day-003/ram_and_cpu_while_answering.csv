@@ -1,0 +1,6 @@
+phase,engine RAM (GB),whole laptop: logical CPUs busy,engine: logical CPUs busy,Task Manager CPU (%)
+1. before the question,0.0,1.93,,24.0
+2. loading + reading the prompt,2.55,3.54,1.07,44.0
+3. writing the answer,2.56,6.35,3.65,79.0
+4. unloading the model,1.16,3.31,2.95,41.0
+5. after (model unloaded),0.0,1.29,,16.0
