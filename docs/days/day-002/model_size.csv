@@ -1,0 +1,6 @@
+format,bits_per_weight,size_gb,kind
+FP32,32,12.851,theoretical bound
+FP16,16,6.425,theoretical bound
+INT8,8,3.213,theoretical bound
+INT4,4,1.606,theoretical bound
+Q4_K_M file,5.028,2.019,measured
