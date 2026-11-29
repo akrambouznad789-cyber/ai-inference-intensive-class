@@ -1,0 +1,6 @@
+what,side,size on disk (MB)
+"Ollama, the whole program folder",engine,3531.3
+its GPU code (no GPU here),engine,3408.1
+its CPU code (llama.cpp),engine,45.4
+engine code loaded to answer,engine,20.4
+model weights file (GGUF),model,2019.4

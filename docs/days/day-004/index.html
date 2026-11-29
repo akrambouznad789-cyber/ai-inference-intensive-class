@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Day 4 · The engine is not the model | AI Inference Intensive Class</title>
+<meta name="description" content="A model is a file of data: labels and numbers that do nothing on their own. An engine is a program that reads that file, loads its weights and runs the multiplications. On this laptop, Ollama launches the engine and hands it the file.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass+Mono:wght@400;500&family=Overpass:ital,wght@0,200..700;1,300..500&display=swap">
+<link rel="stylesheet" href="../../style.css">
+<style>
+  #mots img { display: block; max-width: 100%; height: auto; }
+  .boite-modele { fill: var(--surface); stroke: var(--serie-3); stroke-width: 1.4; }
+  .cadre-gerant { fill: none; stroke: var(--filet-fort); stroke-width: 1; stroke-dasharray: 4 4; }
+
+  /* Demo: the command line, one button per part */
+  .ligne-commande { display: flex; flex-wrap: wrap; gap: 6px; font-family: var(--police-code); font-size: 0.84rem; }
+  .morceau {
+    font: inherit; color: var(--texte); background: transparent; cursor: pointer;
+    padding: 7px 9px 6px; border-radius: 2px; border: 1px solid var(--filet-fort); border-bottom-width: 3px;
+  }
+  .morceau.programme { border-bottom-color: var(--serie-2); }
+  .morceau.fichier { border-bottom-color: var(--serie-3); }
+  .morceau.reglage { border-bottom-color: var(--neutre); }
+  .morceau:hover { border-color: var(--secondaire); }
+  .morceau[aria-pressed="true"] { background: var(--relief); border-color: var(--texte); }
+  .legende-commande { display: flex; flex-wrap: wrap; gap: 18px; font-family: var(--police-code); font-size: 0.76rem; color: var(--secondaire); margin: 0; padding: 0; list-style: none; }
+  .legende-commande span { display: inline-block; width: 18px; height: 3px; margin-right: 8px; vertical-align: 0.25em; }
+</style>
+</head>
+<body class="classe-inference">
+<main class="page-jour">
+  <nav class="barre" aria-label="Related pages">
+    <a class="signature" href="https://akrambouznad789-cyber.github.io/"><svg viewBox="0 0 30 10" aria-hidden="true"><circle cx="4" cy="5" r="3.2" fill="currentColor"/><line x1="7.6" y1="5" x2="22.4" y2="5" stroke="currentColor" stroke-width="1.4"/><circle cx="26" cy="5" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>akram bouznad</a>
+    <ul class="liens-haut">
+      <li><a href="../../index.html">← The 140-day route</a></li>
+      <li><a href="https://akrambouznad789-cyber.github.io/roadmap-ia/">Roadmap</a></li>
+    </ul>
+  </nav>
+
+  <header class="entete">
+    <p class="surtitre">Day 4 of 140 · Phase 1: Foundations &amp; the machine</p>
+    <div class="compteur" role="img" aria-label="Day 4 of 140"><span style="width: calc(4 / 140 * 100%)"></span></div>
+    <h1>The engine is not the model</h1>
+    <p class="chapeau">A model is a file of data: labels and numbers that do nothing on their own. An engine is a program that reads that file, loads its weights and runs the multiplications. On this laptop, Ollama launches the engine and hands it the file.</p>
+  </header>
+
+  <section id="notions">
+    <h2><span class="numero">1</span>Notions</h2>
+    <p>Days 1 to 3 said “the model runs”. Two very different things work together. The <strong>model</strong> is a file of data: a header of labels (the architecture, the number of blocks, the vocabulary) and billions of numbers, the weights. It contains no instructions. The <strong>engine</strong> is a program: code that reads that header, loads the weights into memory and runs the loop of multiplications. A file with no engine does nothing; an engine with no file knows nothing.</p>
+
+    <figure class="carte">
+      <div class="defilant">
+        <svg class="schema" viewBox="0 0 720 236" role="img" aria-labelledby="schema-title schema-desc">
+          <title id="schema-title">The model is read by the engine, and Ollama manages both</title>
+          <desc id="schema-desc">On the left, the model: the file model.gguf, 2.02 GB, holding labels (architecture llama, 28 blocks, vocabulary) and numbers (3.2 billion weights); it does nothing on its own. In the middle, the engine: llama-server, a program from llama.cpp, which reads the labels, loads the weights and loops the multiplications; it knows nothing on its own. On the right, the answer. Around both, Ollama, the manager, which stores the files, receives the question and launches the engine.</desc>
+          <defs>
+            <marker id="arrow-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path class="pointe" d="M0,0 L10,5 L0,10 Z"/>
+            </marker>
+          </defs>
+          <rect class="cadre-gerant" x="6" y="8" width="586" height="220" rx="10"/>
+          <text class="svg-texte" x="20" y="30">Ollama, the manager: stores the files, receives the question, launches the engine</text>
+
+          <rect class="boite-modele" x="20" y="50" width="236" height="118" rx="8"/>
+          <text class="svg-texte-fort" x="138" y="74" text-anchor="middle">the model · model.gguf, 2.02 GB</text>
+          <text class="svg-texte" x="36" y="102">labels: architecture “llama”,</text>
+          <text class="svg-texte" x="36" y="120">28 blocks, vocabulary</text>
+          <text class="svg-texte" x="36" y="146">numbers: 3.2 billion weights</text>
+          <text class="svg-texte" x="138" y="192" text-anchor="middle">data: does nothing on its own</text>
+
+          <rect class="boite-accent" x="336" y="50" width="240" height="118" rx="8"/>
+          <text class="svg-texte-fort" x="456" y="74" text-anchor="middle">the engine · llama-server</text>
+          <text class="svg-texte" x="352" y="98">a program from llama.cpp:</text>
+          <text class="svg-texte" x="352" y="116">reads the labels, loads</text>
+          <text class="svg-texte" x="352" y="134">the weights, then loops</text>
+          <text class="svg-texte" x="352" y="152">the multiplications</text>
+          <text class="svg-texte" x="456" y="192" text-anchor="middle">code: knows nothing on its own</text>
+
+          <line class="fleche" x1="258" y1="109" x2="332" y2="109" marker-end="url(#arrow-head)"/>
+          <text class="svg-texte" x="295" y="100" text-anchor="middle">read by</text>
+
+          <rect class="boite" x="620" y="84" width="88" height="50" rx="8"/>
+          <text class="svg-texte-fort" x="664" y="114" text-anchor="middle">answer</text>
+          <line class="trait-accent" x1="578" y1="109" x2="616" y2="109" marker-end="url(#arrow-head)"/>
+        </svg>
+      </div>
+      <figcaption>The size, the architecture and the number of blocks are those of <code>llama3.2:3b</code>, read from the header of its file on this laptop.</figcaption>
+    </figure>
+
+    <h3>An image: a video player</h3>
+    <p>A video player is a program; <code>film.mp4</code> is a file. The file does not play itself, and the player with no file shows nothing. To play the file, the player must also know its codec. In the same way, the engine must know the architecture written in the model’s header. When a new model arrives with a new kind of block, its file is fine, but the engines must first add the code for that block. That is why a brand-new architecture often runs in llama.cpp and Ollama only once their developers have added support for it.</p>
+
+    <h3>Day 1, seen again</h3>
+<pre class="pseudo">W = [[1, 2], [3, 4], [5, 6]]   # the MODEL: 6 numbers, stored in a file
+x = [1, 1, 1]                  # the input
+y = x @ W                      # the ENGINE: the code that multiplies → [9, 12]</pre>
+    <p>The file holds only <code>W</code>. The line <code>x @ W</code>, and the loop around it, belong to the engine. Two engines given the same file hold exactly the same weights, so the same knowledge; they can differ in speed, in memory, and in the small choices of how the next token is picked.</p>
+
+    <h3>Which side, on this laptop</h3>
+    <div class="defilant">
+      <table class="chiffres">
+        <thead>
+          <tr><th>Item</th><th>Value on this laptop</th><th>Belongs to</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Parameters</td><td>3.2 billion</td><td>the model</td></tr>
+          <tr><td>Format of the weights</td><td>Q4_K_M, ≈ 5 bits per weight</td><td>the model</td></tr>
+          <tr><td>Architecture</td><td>llama, 28 blocks</td><td>the model</td></tr>
+          <tr><td>Compute threads</td><td>4</td><td>the engine</td></tr>
+          <tr><td>Context reserved up front</td><td>4,096 tokens, 448 MiB</td><td>the engine</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Read from Ollama’s log on this laptop. The model only sets the longest context it supports and the room each token takes; the engine chooses how many tokens to reserve.</p>
+
+    <h3>The recipe</h3>
+<pre class="pseudo">engine(model_file, question):
+    header = read_header(model_file)          # "llama", 28 blocks, vocabulary
+    if header.architecture is unknown: stop   # like a codec the player lacks
+    W = load_weights(model_file) into RAM     # once (Day 3)
+    tokens = split_into_tokens(question)
+    repeat until the end-of-answer token:
+        x = tokens
+        for each of the 28 blocks:
+            x = block(x, W[block])            # the multiplications
+        next_token = pick_from_scores(x)
+        print(next_token); tokens.append(next_token)</pre>
+
+    <h3>What to read</h3>
+    <p>Philip Kiely’s <em>Inference Engineering</em>, <a href="https://www.baseten.co/inference-engineering/book/appendix-a-inference-glossary/">Appendix A, the glossary</a>: the entries “Inference engine” and “Open model”. What to look for: the book puts the names of programs in one entry and the names of models in the other, and says what makes a model “open”. Then the guide <a href="https://inference-engineering.com/guide-quantization.html#gguf">“Quantization”</a>, section “GGUF and llama.cpp”: the file format on one side, the engine that reads it on the other.</p>
+  </section>
+
+  <section id="demo">
+    <h2><span class="numero">2</span>Demo</h2>
+    <div class="carte">
+      <p class="note">The command Ollama ran on this laptop to answer a question, as its log recorded it (paths and options shortened). Click a part.</p>
+      <div class="ligne-commande" role="group" aria-label="Parts of the command" id="command-parts"></div>
+      <ul class="legende-commande">
+        <li><span style="background: var(--serie-2)"></span>the engine (a program)</li>
+        <li><span style="background: var(--serie-3)"></span>the model (a file)</li>
+        <li><span style="background: var(--neutre)"></span>a setting of the engine</li>
+      </ul>
+      <p class="lecture" id="command-readout" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section id="mots">
+    <h2><span class="numero">3</span>What I did, in my words</h2>
+    <p>Basically, we looked at the two components, the program and the model, as files on the disk, before loading the model. We saw that the model is a data file whose header names its architecture, and that it is READ BY the right program, the same way an mp4 file is read by VLC. In my case, the model weighs a lot compared to the parts of the program actually used to run it: 20.4 MB of engine code loaded, against a 2,019 MB weights file. The whole program is heavy only because it ships code for graphics cards that my laptop does not use: here, it is the CPU that runs llama.cpp.</p>
+    <figure>
+      <img src="engine_vs_model_on_disk_sombre.png" width="1261" height="518" alt="Five horizontal bars, sizes on disk in MB, measured on this laptop. Ollama's whole program folder: 3,531 MB. Its GPU code, for graphics cards this laptop does not use: 3,408 MB. Its CPU code, llama.cpp and its math libraries: 45 MB. The engine code actually loaded to answer: 20 MB, a sliver. The model weights file: 2,019 MB.">
+      <figcaption>Sizes on disk with Ollama 0.40.18 and <code>llama3.2:3b</code>, from the program folder down to what runs. “Engine code loaded” is the 11 program files that Ollama’s engine, <code>llama-server</code>, had in memory while holding the model, among them one CPU math library out of 14.</figcaption>
+    </figure>
+    <p>My notebook: <a href="https://github.com/akrambouznad789-cyber/ai-inference-intensive-class/blob/main/docs/days/day-004/day-004.ipynb">day-004.ipynb</a> · the sizes: <a href="engine_vs_model_on_disk.csv">engine_vs_model_on_disk.csv</a>.</p>
+  </section>
+
+  <section id="sources" class="sources">
+    <h2>Sources</h2>
+    <ul class="cartes-sources">
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · Philip Kiely, Baseten Books</p>
+        <h3><em>Inference Engineering</em>, Appendix A: Inference Glossary</h3>
+        <p class="passage">Entries “Inference engine” and “Open model”</p>
+        <p class="citation">“A high‑performance runtime (vLLM, SGLang, TensorRT‑LLM) with support for optimization techniques like batching, caching, quantization, and speculation.”</p>
+        <a class="bouton-source" href="https://www.baseten.co/inference-engineering/book/appendix-a-inference-glossary/">Read the glossary ↗</a>
+      </li>
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · inference-engineering.com</p>
+        <h3>Guide: Quantization</h3>
+        <p class="passage">Section “GGUF and llama.cpp”</p>
+        <a class="bouton-source" href="https://inference-engineering.com/guide-quantization.html#gguf">Read the section ↗</a>
+      </li>
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · Philip Kiely, Baseten Books</p>
+        <h3><em>Inference Engineering</em>, Chapter 3: Hardware</h3>
+        <p class="passage">Section 3.5.1 “Desktop Inference”, the sentence that names Ollama and llama.cpp as tools to run quantized models on personal hardware</p>
+        <a class="bouton-source" href="https://www.baseten.co/inference-engineering/book/03-hardware/local-inference/#desktop-inference">Read the section ↗</a>
+      </li>
+    </ul>
+    <p class="attribution">Notions, demo and notebook code: the AI assistant. Predictions, measurement on this laptop, the funnel order of the figure and words: Akram. English corrections of his words: the AI assistant.</p>
+  </section>
+  <footer class="pied">
+    <div class="pied-colonnes">
+      <div><p class="pied-titre">Classes</p><ul><li><a href="https://akrambouznad789-cyber.github.io/applied-ai-intensive-class/">Applied AI</a></li><li><a href="https://akrambouznad789-cyber.github.io/ai-inference-intensive-class/">AI Inference</a></li></ul></div>
+      <div><p class="pied-titre">Path</p><ul><li><a href="https://akrambouznad789-cyber.github.io/">Showcase</a></li><li><a href="https://akrambouznad789-cyber.github.io/roadmap-ia/">Roadmap</a></li></ul></div>
+      <div><p class="pied-titre">Code</p><ul><li><a href="https://github.com/akrambouznad789-cyber">GitHub</a></li></ul></div>
+      <div><p class="pied-titre">Contact</p><ul><li><a href="https://www.linkedin.com/in/akram-bouznad-68aa7b292/">LinkedIn</a></li></ul></div>
+    </div>
+    <svg class="pied-nom" viewBox="0 0 1000 128" role="img" aria-label="Akram Bouznad"><text x="0" y="106" font-size="150" textLength="1000" lengthAdjust="spacingAndGlyphs">akram bouznad</text></svg>
+    <p class="pied-bas"><span>Local models and running things on premise.</span><span>Polytechnique Montréal · CIRANO</span></p>
+  </footer>
+</main>
+
+<script>
+  // Each part of the command Ollama logged on this laptop, with the side it belongs to.
+  const COMMAND_PARTS = [
+    { text: "…\\lib\\ollama\\llama-server.exe", side: "programme", sideName: "The engine",
+      meaning: "the server program of llama.cpp, shipped inside Ollama. Ollama starts it as a separate process and talks to it over a local network port." },
+    { text: "--model …\\blobs\\sha256-dde5aa3f…", side: "fichier", sideName: "The model",
+      meaning: "the weights file of llama3.2:3b, 2,019,377,376 bytes. Ollama names it by its SHA-256 fingerprint, so the same file is never stored twice." },
+    { text: "--host 127.0.0.1 --port 56395", side: "reglage", sideName: "A setting of the engine",
+      meaning: "where the engine listens: an address that only this laptop can reach. Ollama sends it the question there." },
+    { text: "-c 4096", side: "reglage", sideName: "A setting of the engine",
+      meaning: "the context, in tokens. The engine reserves room for 4,096 tokens up front: 448 MiB in Ollama’s log." },
+    { text: "-np 1", side: "reglage", sideName: "A setting of the engine",
+      meaning: "one slot: the engine serves one conversation at a time." },
+    { text: "-b 512", side: "reglage", sideName: "A setting of the engine",
+      meaning: "the batch size: how many tokens of the prompt the engine pushes through the model in one step while it reads the question." },
+    { text: "--flash-attn auto", side: "reglage", sideName: "A setting of the engine",
+      meaning: "lets the engine pick a faster way to compute attention when the hardware allows it." },
+  ];
+
+  const partsGroup = document.getElementById("command-parts");
+  const readout = document.getElementById("command-readout");
+
+  function select(part) {
+    for (const button of partsGroup.children) {
+      button.setAttribute("aria-pressed", String(button.textContent === part.text));
+    }
+    const strong = document.createElement("strong");
+    strong.textContent = `${part.sideName}: `;
+    readout.replaceChildren(strong, part.meaning);
+  }
+
+  for (const part of COMMAND_PARTS) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `morceau ${part.side}`;
+    button.textContent = part.text;
+    button.addEventListener("click", () => select(part));
+    partsGroup.append(button);
+  }
+  select(COMMAND_PARTS[1]);
+</script>
+</body>
+</html>
