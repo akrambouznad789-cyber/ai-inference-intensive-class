@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Day 5 · Lab 1: first local run, measured | AI Inference Intensive Class</title>
+<meta name="description" content="On this laptop, llama3.2:3b writes 13.2 tokens per second: 7 times the numpy extrapolation on float32 weights, and about half the memory-bandwidth bound. Both read the RAM at about 25 GB/s; the quantized model is faster mostly because it has 6.4 times fewer bytes to read per token.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass+Mono:wght@400;500&family=Overpass:ital,wght@0,200..700;1,300..500&display=swap">
+<link rel="stylesheet" href="../../style.css">
+<style>
+  #mots img { display: block; max-width: 100%; height: auto; }
+  .boite-attente { fill: var(--surface); stroke: var(--filet-fort); stroke-width: 1.2; }
+  .accolade { fill: none; stroke: var(--secondaire); stroke-width: 1.2; }
+  .accolade-accent { fill: none; stroke: var(--serie-2); stroke-width: 1.6; }
+
+  /* Demo: tokens per second against bits per weight */
+  .courbe-borne { fill: none; stroke: var(--secondaire); stroke-width: 1.4; stroke-dasharray: 5 4; }
+  .courbe-lab { fill: none; stroke: var(--serie-2); stroke-width: 2; }
+  .point-numpy { fill: var(--serie-3); }
+  .point-ollama { fill: var(--serie-2); }
+  .repere-choisi { stroke: var(--texte); stroke-width: 1; stroke-dasharray: 2 3; }
+  .point-choisi { fill: var(--texte); }
+  .grille { stroke: var(--filet); stroke-width: 1; }
+  #bits-slider { width: min(320px, 60vw); }
+</style>
+</head>
+<body class="classe-inference">
+<main class="page-jour">
+  <nav class="barre" aria-label="Related pages">
+    <a class="signature" href="https://akrambouznad789-cyber.github.io/"><svg viewBox="0 0 30 10" aria-hidden="true"><circle cx="4" cy="5" r="3.2" fill="currentColor"/><line x1="7.6" y1="5" x2="22.4" y2="5" stroke="currentColor" stroke-width="1.4"/><circle cx="26" cy="5" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>akram bouznad</a>
+    <ul class="liens-haut">
+      <li><a href="../../index.html">← The 140-day route</a></li>
+      <li><a href="https://akrambouznad789-cyber.github.io/roadmap-ia/">Roadmap</a></li>
+    </ul>
+  </nav>
+
+  <header class="entete">
+    <p class="surtitre">Day 5 of 140 · Phase 1: Foundations &amp; the machine · Lab 1</p>
+    <div class="compteur" role="img" aria-label="Day 5 of 140"><span style="width: calc(5 / 140 * 100%)"></span></div>
+    <h1>Lab 1: first local run, measured</h1>
+    <p class="chapeau">On this laptop, <code>llama3.2:3b</code> writes 13.2 tokens per second: 7 times the numpy extrapolation on float32 weights, and about half the memory-bandwidth bound. Both read the RAM at about 25 GB/s; the quantized model is faster mostly because it has 6.4 times fewer bytes to read per token.</p>
+  </header>
+
+  <section id="notions">
+    <h2><span class="numero">1</span>Notions</h2>
+    <p>The first lab puts Days 1 to 4 into one measurement. Day 1 timed <code>x @ W</code> with numpy and extrapolated about 2 tokens per second for a model of 3.2 billion float32 weights. Day 3 computed a ceiling of about 25 tokens per second for the 2.02 GB file that Ollama actually runs. This lab measures what Ollama really does on the same laptop, then checks each speed against its own ceiling.</p>
+
+    <h3>What to time</h3>
+    <figure class="carte">
+      <div class="defilant">
+        <svg class="schema" viewBox="0 0 720 176" role="img" aria-labelledby="clocks-title clocks-desc">
+          <title id="clocks-title">Three clocks on one answer</title>
+          <desc id="clocks-desc">One answer, from left to right: loading the model, reading the question, then the first token, then writing one token after another until the end. Time to first token covers loading and reading. Writing time goes from the first token to the last. End to end covers everything. Writing speed is the tokens written divided by the writing time.</desc>
+          <path class="accolade" d="M20,44 v-8 h270 v8"/>
+          <text class="svg-texte" x="155" y="26" text-anchor="middle">time to first token</text>
+          <path class="accolade-accent" d="M292,44 v-8 h408 v8"/>
+          <text class="svg-texte-fort" x="496" y="26" text-anchor="middle">writing time: what this lab times</text>
+
+          <rect class="boite-attente" x="20" y="52" width="120" height="48" rx="6"/>
+          <text class="svg-texte" x="80" y="81" text-anchor="middle">loading</text>
+          <rect class="boite-attente" x="144" y="52" width="146" height="48" rx="6"/>
+          <text class="svg-texte" x="217" y="81" text-anchor="middle">reading the question</text>
+          <rect class="boite-accent" x="294" y="52" width="406" height="48" rx="6"/>
+          <text class="svg-texte-fort" x="497" y="81" text-anchor="middle">token · token · token · … · last token</text>
+
+          <path class="accolade" d="M20,108 v8 h680 v-8"/>
+          <text class="svg-texte" x="360" y="136" text-anchor="middle">end to end: mixes all three</text>
+          <text class="svg-texte" x="360" y="164" text-anchor="middle">writing speed = tokens written ÷ writing time</text>
+        </svg>
+      </div>
+      <figcaption>Ollama reports these counters with every answer: <code>eval_count</code> (tokens written) and <code>eval_duration</code> (writing time, in nanoseconds). The model was loaded once before the runs, so loading is never counted. Reading the question is called <em>prefill</em> and writing is called <em>decode</em>; later days come back to both.</figcaption>
+    </figure>
+    <p>Every written token makes the engine read all the weights once more, from RAM into the CPU. That is why writing has a ceiling set by the memory.</p>
+
+    <h3>The full chain, with this laptop's numbers</h3>
+    <figure class="carte">
+      <picture>
+        <source media="(prefers-reduced-motion: reduce)" srcset="parameters_memory_speed.png">
+        <img src="parameters_memory_speed.gif" width="800" height="880" alt="An animation in five slow steps, for numpy on float32 weights and for Ollama on Q4_K_M. Step 0: both hold 3.21 billion parameters. Step 1, memory per token, parameters times bits divided by 8: 32 bits give 12.85 GB, which does not fit in the 3.35 GB free; 5.03 bits give 2.02 GB, which fits. Step 2, theoretical bound, 51.2 GB/s divided by the size, because every token reads all the weights once: at most 4.0 and 25.4 tokens per second. Step 3, on this laptop: 1.9 tokens per second extrapolated, 48% of the bound, and 13.2 measured, 52%. Last step: both read the RAM at about 24 to 27 GB/s, half the pipe; 6.4 times fewer bytes per token give 7 times more tokens per second." style="display: block; max-width: 100%; height: auto;">
+      </picture>
+      <figcaption>The relation is linear at each link: twice the bits, twice the size, half the ceiling. The 3.35 GB free were measured before the first run; the 51.2 GB/s is a theoretical bound (Day 3).</figcaption>
+    </figure>
+    <div class="defilant">
+      <table class="chiffres">
+        <thead>
+          <tr><th>Link</th><th>numpy, float32</th><th>Ollama, Q4_K_M</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Bits per weight</td><td>32</td><td>5.03</td></tr>
+          <tr><td>1. GB per token</td><td>12.85</td><td>2.02</td></tr>
+          <tr><td>2. Bound, tokens/s</td><td>4.0</td><td>25.4</td></tr>
+          <tr><td>3. Speed, tokens/s</td><td>1.9</td><td>13.2</td></tr>
+          <tr><td>How it was found</td><td>extrapolated</td><td>measured</td></tr>
+          <tr><td>Share of the bound</td><td>48%</td><td>52%</td></tr>
+          <tr><td>GB/s really read</td><td>24.4</td><td>26.7</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">numpy: one <code>x @ W</code> over 67 million float32 weights, median of 20, extrapolated to 3.21 billion weights. Ollama: median writing speed of 5 answers to the same question. 51.2 GB/s is a theoretical bound computed from this laptop's memory, 2 channels × 8 bytes × 3,200 million transfers per second (Day 3).</p>
+    <p>Read the last row first. Both ways read the RAM at about the same rate, 24 to 27 GB/s, roughly half the pipe. Ollama is not 7 times faster because it reads faster; it is faster because each token carries 6.4 times fewer bytes (12.85 ÷ 2.02). The remaining factor, 1.1, comes from Ollama using the pipe a little better.</p>
+
+    <h3>Real levers and false ones</h3>
+    <p>Two things raise the speed: fewer bytes per token (fewer bits per weight, or fewer weights) and a wider pipe (more memory channels, or the VRAM of a graphics card). Two things do not: more free RAM, and a faster CPU. In this lab, numpy ran with other work in parallel and about 3 GB of RAM free, and kept nearly the time per weight of Day 1: 0.164 ns, against 0.156 ns for the same matrix on Day 1. As long as the weights fit, free room does not set the speed; it only decides whether a model fits.</p>
+
+    <h3>Conditions of the measurement</h3>
+    <p>Ollama 0.40.18 and <code>llama3.2:3b</code> in Q4_K_M, on the CPU of this laptop: 4 cores, 8 logical CPUs, 2 × 8 GB of DDR4-3200, no dedicated GPU. This was not a quiet machine: other work ran in parallel, with 2.1 of 8 logical CPUs busy and 3.35 GB of RAM available before the first run. During the answers, the engine kept about 3.4 to 3.8 logical CPUs busy. One of the five answers fell to 10.6 tokens per second while something else took CPU; the median ignores it. A quiet machine would likely give higher speeds, which this lab did not measure.</p>
+
+    <h3>What to read</h3>
+    <p>Ollama's <a href="https://github.com/ollama/ollama/blob/main/docs/api.md#generate-a-completion">API documentation, section “Generate a completion”</a>. What to look for: the list of fields returned with each answer, their unit, and the one sentence that turns two of them into tokens per second. Then the guide <a href="https://inference-engineering.com/guide-hardware-memory.html#the-wrong-question">“Hardware &amp; Memory”</a>, section “The wrong question”: this lab is a measurement of its Key Principle.</p>
+  </section>
+
+  <section id="demo">
+    <h2><span class="numero">2</span>Demo</h2>
+    <div class="carte">
+      <div class="commandes" role="group" aria-label="Formats of the weights" id="format-buttons"></div>
+      <label class="curseur" for="bits-slider">bits per weight
+        <input type="range" id="bits-slider" min="2" max="32" step="0.01" value="5.03">
+        <output id="bits-output" for="bits-slider">5.03</output>
+      </label>
+      <p class="lecture" id="bits-readout" aria-live="polite"></p>
+      <div class="defilant">
+        <svg class="schema" id="bits-chart" viewBox="0 0 720 270" role="img" aria-labelledby="bits-chart-title">
+          <title id="bits-chart-title">Tokens per second against bits per weight, for the 3.21 billion weights of llama3.2:3b on this laptop</title>
+        </svg>
+      </div>
+      <p class="note">Dashed grey: the theoretical bound, 51.2 GB/s ÷ size. Mint: the same curve at 25.6 GB/s, the average of what numpy and Ollama really read in this lab; an estimate, not a measurement. Dots: the two speeds of this lab. Only the size of the weights is counted. Fewer bits also cost quality, which this demo does not show.</p>
+    </div>
+  </section>
+
+  <section id="mots">
+    <h2><span class="numero">3</span>What I did, in my words</h2>
+    <p>Before running the measurement, I predicted 12 tokens per second, because Ollama reads fewer bytes per token than my numpy test from Day 1. What I understood: a model has a certain number of parameters, its weights W. It is loaded only once, and for that the memory has to be large enough to hold the weights. Then, from the RAM, the CPU reads the weights, multiplies, and computes the next token. Here at least, the bottleneck of the speed is the bandwidth: the GB/s of the RAM that bring the weights and the context (x) to the CPU, the factory that does the compute. Since the load to carry is lighter, it can make about seven times more trips.</p>
+    <figure>
+      <img src="speed_vs_bandwidth_bound_sombre.png" width="1144" height="495" alt="Two pairs of horizontal bars, in tokens per second, measured on this laptop. numpy on float32 weights, 32 bits per weight: theoretical bound 4.0, extrapolated speed 1.9. Ollama on llama3.2:3b in Q4_K_M, 5.0 bits per weight: theoretical bound 25.4, measured speed 13.2.">
+      <figcaption>Grey bars: memory bandwidth ÷ GB read per token, a theoretical bound. Blue: numpy, extrapolated from 67 million float32 weights. Mint: Ollama's median writing speed over 5 answers. Measured with other work running on the laptop.</figcaption>
+    </figure>
+    <p>My notebook: <a href="https://github.com/akrambouznad789-cyber/ai-inference-intensive-class/blob/main/docs/days/day-005/day-005.ipynb">day-005.ipynb</a> · the numbers: <a href="speed_vs_bandwidth_bound.csv">speed_vs_bandwidth_bound.csv</a>.</p>
+  </section>
+
+  <section id="sources" class="sources">
+    <h2>Sources</h2>
+    <ul class="cartes-sources">
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · Ollama documentation</p>
+        <h3>API: Generate a completion</h3>
+        <p class="passage">The response fields <code>eval_count</code> and <code>eval_duration</code>, and the sentence on tokens per second</p>
+        <p class="citation">“To calculate how fast the response is generated in tokens per second (token/s), divide <code>eval_count</code> / <code>eval_duration</code> * <code>10^9</code>.” · Ollama</p>
+        <a class="bouton-source" href="https://github.com/ollama/ollama/blob/main/docs/api.md#generate-a-completion">Read the section ↗</a>
+      </li>
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · inference-engineering.com</p>
+        <h3>Guide: Hardware &amp; Memory</h3>
+        <p class="passage">Section “The wrong question”, the “Key Principle” box</p>
+        <p class="citation">“LLM inference is memory-bandwidth-bound, not compute-bound.”</p>
+        <a class="bouton-source" href="https://inference-engineering.com/guide-hardware-memory.html#the-wrong-question">Read the section ↗</a>
+      </li>
+    </ul>
+    <p class="attribution">Notions, demo and notebook: the AI assistant. Notebook run, predictions, measurement on this laptop and words: Akram. English translation of his words, gathered from what he said during the lab: the AI assistant.</p>
+  </section>
+  <footer class="pied">
+    <div class="pied-colonnes">
+      <div><p class="pied-titre">Classes</p><ul><li><a href="https://akrambouznad789-cyber.github.io/applied-ai-intensive-class/">Applied AI</a></li><li><a href="https://akrambouznad789-cyber.github.io/ai-inference-intensive-class/">AI Inference</a></li></ul></div>
+      <div><p class="pied-titre">Path</p><ul><li><a href="https://akrambouznad789-cyber.github.io/">Showcase</a></li><li><a href="https://akrambouznad789-cyber.github.io/roadmap-ia/">Roadmap</a></li></ul></div>
+      <div><p class="pied-titre">Code</p><ul><li><a href="https://github.com/akrambouznad789-cyber">GitHub</a></li></ul></div>
+      <div><p class="pied-titre">Contact</p><ul><li><a href="https://www.linkedin.com/in/akram-bouznad-68aa7b292/">LinkedIn</a></li></ul></div>
+    </div>
+    <svg class="pied-nom" viewBox="0 0 1000 128" role="img" aria-label="Akram Bouznad"><text x="0" y="106" font-size="150" textLength="1000" lengthAdjust="spacingAndGlyphs">akram bouznad</text></svg>
+    <p class="pied-bas"><span>Local models and running things on premise.</span><span>Polytechnique Montréal · CIRANO</span></p>
+  </footer>
+</main>
+
+<script>
+  // Numbers of this lab: the weights of llama3.2:3b (Day 2), the theoretical bandwidth (Day 3), the two speeds measured here.
+  const WEIGHTS_IN_MODEL = 3_212_749_888;
+  const BANDWIDTH_BOUND_GB_PER_S = 51.2;
+  const BANDWIDTH_READ_IN_LAB_GB_PER_S = (24.43 + 26.69) / 2;   // numpy and Ollama, step 4 of the notebook
+  const Q4_K_M_BITS_PER_WEIGHT = 2_019_377_376 * 8 / WEIGHTS_IN_MODEL;   // the weights file measured on Day 2: 5.03 bits
+  const LAB_SPEEDS = [
+    { name: "numpy, float32", bitsPerWeight: 32, tokensPerSecond: 1.90, pointClass: "point-numpy", how: "extrapolated" },
+    { name: "Ollama, Q4_K_M", bitsPerWeight: Q4_K_M_BITS_PER_WEIGHT, tokensPerSecond: 13.22, pointClass: "point-ollama", how: "measured" },
+  ];
+  const FORMATS = [
+    { name: "float32", bitsPerWeight: 32 },
+    { name: "FP16", bitsPerWeight: 16 },
+    { name: "Q8_0", bitsPerWeight: 8.5 },
+    { name: "Q4_K_M", bitsPerWeight: Q4_K_M_BITS_PER_WEIGHT },
+  ];
+  const LEGEND = { bits: 14, firstRowSpeed: 58, rowGap: 9 };   // where the two dots are named: the empty top right
+
+  const CHART = { left: 64, right: 690, top: 16, bottom: 220, maxBits: 32, maxTokensPerSecond: 70 };
+  const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+  const chart = document.getElementById("bits-chart");
+  const slider = document.getElementById("bits-slider");
+  const sliderOutput = document.getElementById("bits-output");
+  const readout = document.getElementById("bits-readout");
+  const buttonGroup = document.getElementById("format-buttons");
+
+  const gigabytesPerToken = (bitsPerWeight) => WEIGHTS_IN_MODEL * bitsPerWeight / 8 / 1e9;
+  const xOfBits = (bits) => CHART.left + (bits / CHART.maxBits) * (CHART.right - CHART.left);
+  const yOfSpeed = (speed) => CHART.bottom - (Math.min(speed, CHART.maxTokensPerSecond) / CHART.maxTokensPerSecond) * (CHART.bottom - CHART.top);
+  const formatOne = (number) => number.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+  function svgElement(tag, attributes, text) {
+    const element = document.createElementNS(SVG_NAMESPACE, tag);
+    for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+    if (text !== undefined) element.textContent = text;
+    return element;
+  }
+
+  function curvePath(bandwidth) {
+    const points = [];
+    for (let bits = 1.8; bits <= CHART.maxBits; bits += 0.1) {
+      points.push(`${xOfBits(bits).toFixed(1)},${yOfSpeed(bandwidth / gigabytesPerToken(bits)).toFixed(1)}`);
+    }
+    return `M${points.join(" L")}`;
+  }
+
+  function render(bitsPerWeight) {
+    const parts = [chart.querySelector("title")];
+    for (let speed = 0; speed <= CHART.maxTokensPerSecond; speed += 10) {
+      parts.push(svgElement("line", { class: "grille", x1: CHART.left, y1: yOfSpeed(speed), x2: CHART.right, y2: yOfSpeed(speed) }),
+                 svgElement("text", { class: "svg-texte", x: CHART.left - 10, y: yOfSpeed(speed) + 4, "text-anchor": "end" }, String(speed)));
+    }
+    for (let bits = 0; bits <= CHART.maxBits; bits += 4) {
+      parts.push(svgElement("text", { class: "svg-texte", x: xOfBits(bits), y: CHART.bottom + 18, "text-anchor": "middle" }, String(bits)));
+    }
+    parts.push(
+      svgElement("line", { class: "axe", x1: CHART.left, y1: CHART.bottom, x2: CHART.right, y2: CHART.bottom }),
+      svgElement("text", { class: "svg-texte", x: CHART.right, y: CHART.bottom + 40, "text-anchor": "end" }, "bits per weight"),
+      svgElement("text", { class: "svg-texte", x: CHART.left, y: CHART.top - 2, "text-anchor": "start" }, "tokens per second"),
+      svgElement("path", { class: "courbe-borne", d: curvePath(BANDWIDTH_BOUND_GB_PER_S) }),
+      svgElement("path", { class: "courbe-lab", d: curvePath(BANDWIDTH_READ_IN_LAB_GB_PER_S) }),
+    );
+    LAB_SPEEDS.forEach((lab, row) => {
+      const legendY = yOfSpeed(LEGEND.firstRowSpeed - row * LEGEND.rowGap);
+      parts.push(svgElement("circle", { class: lab.pointClass, cx: xOfBits(lab.bitsPerWeight), cy: yOfSpeed(lab.tokensPerSecond), r: 6 }),
+                 svgElement("circle", { class: lab.pointClass, cx: xOfBits(LEGEND.bits), cy: legendY, r: 6 }),
+                 svgElement("text", { class: "svg-texte-fort", x: xOfBits(LEGEND.bits) + 14, y: legendY + 4 },
+                            `${lab.name}: ${formatOne(lab.tokensPerSecond)} tokens/s, ${lab.how}`));
+    });
+    const bound = BANDWIDTH_BOUND_GB_PER_S / gigabytesPerToken(bitsPerWeight);
+    const estimate = BANDWIDTH_READ_IN_LAB_GB_PER_S / gigabytesPerToken(bitsPerWeight);
+    parts.push(svgElement("line", { class: "repere-choisi", x1: xOfBits(bitsPerWeight), y1: CHART.top, x2: xOfBits(bitsPerWeight), y2: CHART.bottom }),
+               svgElement("circle", { class: "point-choisi", cx: xOfBits(bitsPerWeight), cy: yOfSpeed(bound), r: 3.5 }),
+               svgElement("circle", { class: "point-choisi", cx: xOfBits(bitsPerWeight), cy: yOfSpeed(estimate), r: 3.5 }));
+    chart.replaceChildren(...parts);
+
+    sliderOutput.textContent = bitsPerWeight.toFixed(2);
+    const strong = document.createElement("strong");
+    strong.textContent = `${bitsPerWeight.toFixed(2)} bits per weight → ${gigabytesPerToken(bitsPerWeight).toFixed(2)} GB to read per token.`;
+    readout.replaceChildren(strong,
+      ` Theoretical bound: ${formatOne(bound)} tokens/s. At the ${formatOne(BANDWIDTH_READ_IN_LAB_GB_PER_S)} GB/s really read in this lab: about ${formatOne(estimate)} tokens/s, an estimate.`);
+    for (const button of buttonGroup.children) {
+      button.setAttribute("aria-pressed", String(Number(button.dataset.bits) === bitsPerWeight));
+    }
+  }
+
+  for (const format of FORMATS) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "bouton";
+    button.dataset.bits = String(format.bitsPerWeight);
+    button.textContent = `${format.name}, ${Number(format.bitsPerWeight.toFixed(2))} bits`;
+    button.addEventListener("click", () => { slider.value = String(format.bitsPerWeight); render(format.bitsPerWeight); });
+    buttonGroup.append(button);
+  }
+  slider.addEventListener("input", () => render(Number(slider.value)));
+  render(Q4_K_M_BITS_PER_WEIGHT);
+</script>
+</body>
+</html>

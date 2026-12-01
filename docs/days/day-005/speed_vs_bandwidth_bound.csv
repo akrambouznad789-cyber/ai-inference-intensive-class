@@ -1,0 +1,3 @@
+way of running the 3.21 B weights,how the speed was found,bits per weight,GB read per token,speed (tokens/s),theoretical bound (tokens/s),share of the bound (%),GB/s really read
+"numpy, float32",extrapolated from 67 M weights (step 2),32.0,12.85,1.9,3.98,47.71,24.43
+"Ollama, Q4_K_M","measured, median of 5 (step 3)",5.03,2.02,13.22,25.36,52.13,26.69
