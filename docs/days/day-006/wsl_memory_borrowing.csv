@@ -1,0 +1,4 @@
+moment,virtual machine real RAM (GB),Windows available RAM (GB)
+before the program,0.688,1.591
+just after the 1 GB is written,1.405,0.879
+after the program exits,0.692,1.679

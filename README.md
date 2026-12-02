@@ -4,7 +4,7 @@ A 140-day intensive class on running models on your own hardware: memory, quanti
 
 **Site: https://akrambouznad789-cyber.github.io/ai-inference-intensive-class/**
 
-**Progress: 5 days published out of 140.**
+**Progress: 6 days published out of 140.**
 
 Sister class: the [Applied AI Intensive Class](https://github.com/akrambouznad789-cyber/applied-ai-intensive-class), run in parallel on the same day number. Both start from the [home page of the path](https://akrambouznad789-cyber.github.io/roadmap-ia/).
 
