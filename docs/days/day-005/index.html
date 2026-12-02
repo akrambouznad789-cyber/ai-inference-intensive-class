@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="../../style.css">
 <style>
   #mots img { display: block; max-width: 100%; height: auto; }
+  @media (min-width: 64rem) { .figure-large { margin-inline: -4rem; } }   /* as wide as the demo card */
   .boite-attente { fill: var(--surface); stroke: var(--filet-fort); stroke-width: 1.2; }
   .accolade { fill: none; stroke: var(--secondaire); stroke-width: 1.2; }
   .accolade-accent { fill: none; stroke: var(--serie-2); stroke-width: 1.6; }
@@ -47,6 +48,15 @@
     <h2><span class="numero">1</span>Notions</h2>
     <p>The first lab puts Days 1 to 4 into one measurement. Day 1 timed <code>x @ W</code> with numpy and extrapolated about 2 tokens per second for a model of 3.2 billion float32 weights. Day 3 computed a ceiling of about 25 tokens per second for the 2.02 GB file that Ollama actually runs. This lab measures what Ollama really does on the same laptop, then checks each speed against its own ceiling.</p>
 
+    <h3>The pipeline so far</h3>
+    <figure class="carte figure-large">
+      <picture>
+        <source media="(prefers-reduced-motion: reduce)" srcset="inference_pipeline.png">
+        <img src="inference_pipeline.gif" width="1200" height="750" alt="A slow animation. The setup: three boxes, the disk, the RAM and the CPU, and below them a track for x, the text so far. Blue squares stand for the weights W, mint boxes for the tokens of x. Step 1: the model is a file of numbers on the disk, 3.21 billion weights times 5.03 bits divided by 8, 2.02 GB. Step 2: the weights slide once from the disk into RAM; 2.55 GB with the context fit in the 3.35 GB free. Step 3: the question, Why is the sky blue ?, enters x, the only thing that changes. Step 4: for every token, the weights in RAM light up one after another as they are read, and a copy of each flows through the pipe into the CPU, at most 51.2 GB/s. Step 5: the CPU computes x @ W and predicts the token The, which joins the end of x. Step 6: the same again for sky, then appears. Step 7: the memory sets the speed: 51.2 GB/s divided by 2.02 GB, at most 25 tokens per second, a theoretical bound; measured on this laptop, 13.2 tokens per second." style="display: block; max-width: 100%; height: auto;">
+      </picture>
+      <figcaption>Blue squares stand for the weights <code>W</code>, mint boxes for <code>x</code>. The question and the first tokens of the answer, “The sky appears”, are the ones <code>llama3.2:3b</code> gave in this lab’s notebook.</figcaption>
+    </figure>
+
     <h3>What to time</h3>
     <figure class="carte">
       <div class="defilant">
@@ -76,10 +86,7 @@
 
     <h3>The full chain, with this laptop's numbers</h3>
     <figure class="carte">
-      <picture>
-        <source media="(prefers-reduced-motion: reduce)" srcset="parameters_memory_speed.png">
-        <img src="parameters_memory_speed.gif" width="800" height="880" alt="An animation in five slow steps, for numpy on float32 weights and for Ollama on Q4_K_M. Step 0: both hold 3.21 billion parameters. Step 1, memory per token, parameters times bits divided by 8: 32 bits give 12.85 GB, which does not fit in the 3.35 GB free; 5.03 bits give 2.02 GB, which fits. Step 2, theoretical bound, 51.2 GB/s divided by the size, because every token reads all the weights once: at most 4.0 and 25.4 tokens per second. Step 3, on this laptop: 1.9 tokens per second extrapolated, 48% of the bound, and 13.2 measured, 52%. Last step: both read the RAM at about 24 to 27 GB/s, half the pipe; 6.4 times fewer bytes per token give 7 times more tokens per second." style="display: block; max-width: 100%; height: auto;">
-      </picture>
+      <img src="parameters_memory_speed.png" width="800" height="880" alt="The chain in three links, for numpy on float32 weights and for Ollama on Q4_K_M. Both hold 3.21 billion parameters. Link 1, memory per token, parameters times bits divided by 8: 32 bits give 12.85 GB, which does not fit in the 3.35 GB free; 5.03 bits give 2.02 GB, which fits. Link 2, theoretical bound, 51.2 GB/s divided by the size, because every token reads all the weights once: at most 4.0 and 25.4 tokens per second. Link 3, on this laptop: 1.9 tokens per second extrapolated, 48% of the bound, and 13.2 measured, 52%. Bottom line: both read the RAM at about 24 to 27 GB/s, half the pipe; 6.4 times fewer bytes per token give 7 times more tokens per second." style="display: block; max-width: 100%; height: auto;">
       <figcaption>The relation is linear at each link: twice the bits, twice the size, half the ceiling. The 3.35 GB free were measured before the first run; the 51.2 GB/s is a theoretical bound (Day 3).</figcaption>
     </figure>
     <div class="defilant">

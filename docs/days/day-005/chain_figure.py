@@ -1,8 +1,7 @@
-"""Draw the chain parameters → memory → speed of Lab 1 as a slow GIF, one step per frame.
+"""Draw the chain parameters → memory → speed of Lab 1 as one still figure.
 
-Run from this folder: python chain_animation.py
-Writes parameters_memory_speed.gif (animated) and parameters_memory_speed.png (the last frame, for readers who turn motion off).
-The numbers come from speed_vs_bandwidth_bound.csv, measured in day-005.ipynb.
+Run from this folder: python chain_figure.py
+Writes parameters_memory_speed.png. The numbers come from speed_vs_bandwidth_bound.csv, measured in day-005.ipynb.
 """
 import sys
 from pathlib import Path
@@ -19,7 +18,7 @@ PAGE_BACKGROUND = "#1D1D21"     # --fond of the pages
 CARD_SURFACE = "#25252C"        # --surface of the pages
 RAM_AVAILABLE_GB = 3.35         # before the first run, step 1 of the notebook
 BANDWIDTH_BOUND_GB_PER_S = 51.2
-SECONDS_PER_STEP = [3, 6, 6, 6, 9]   # slow enough to read each step
+LAST_STEP = 4                   # every link drawn, with the conclusion
 
 ways = pd.read_csv(HERE / "speed_vs_bandwidth_bound.csv")
 numpy_way, ollama_way = ways.iloc[0], ways.iloc[1]
@@ -100,11 +99,5 @@ def draw_step(step):
 charger_charte()
 with plt.style.context(STYLE_SOMBRE):
     plt.rcParams["figure.facecolor"] = PAGE_BACKGROUND
-    frames = [draw_step(step) for step in range(len(SECONDS_PER_STEP))]
-
-frames[-1].save(HERE / "parameters_memory_speed.png")
-shared_palette = frames[-1].quantize(colors=128)          # the last frame holds every colour: one palette, no flicker
-palette_frames = [frame.quantize(palette=shared_palette) for frame in frames]
-palette_frames[0].save(HERE / "parameters_memory_speed.gif", save_all=True, append_images=palette_frames[1:],
-                       duration=[seconds * 1000 for seconds in SECONDS_PER_STEP], loop=0, optimize=True)
-print(f"written: parameters_memory_speed.gif ({len(frames)} steps, {sum(SECONDS_PER_STEP)} s) and the last frame as PNG")
+    draw_step(LAST_STEP).save(HERE / "parameters_memory_speed.png")
+print("written: parameters_memory_speed.png")
