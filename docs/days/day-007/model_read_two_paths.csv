@@ -1,0 +1,3 @@
+path,median seconds,fastest read (s),slowest read (s),median speed (GB/s)
+Windows' C: drive (/mnt/c),17.708,17.543,23.795,0.114
+Linux's own disk (~/models),3.662,1.12,4.583,0.551

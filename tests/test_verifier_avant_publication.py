@@ -67,6 +67,16 @@ def test_detecte_un_chemin_local(depot):
     assert any("chemin local" in probleme for probleme in verifier_depot(depot, []))
 
 
+def test_detecte_un_chemin_git_bash(depot):
+    ecrire(depot, "README.md", "/c" + "/Users/quelquun/fichier.txt")
+    assert any("chemin local Git Bash" in probleme for probleme in verifier_depot(depot, []))
+
+
+def test_un_chemin_vu_depuis_wsl_passe(depot):
+    ecrire(depot, "README.md", "cd /mnt/c" + "/Users/quelquun/.ollama/models")
+    assert verifier_depot(depot, []) == []
+
+
 def test_detecte_un_mot_prive_sans_tenir_compte_de_la_casse(depot):
     ecrire(depot, "docs/note.md", "Mon employeur SECRET")
     assert any("mot privé" in probleme for probleme in verifier_depot(depot, ["secret"]))

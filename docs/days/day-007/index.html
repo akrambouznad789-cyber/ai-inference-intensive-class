@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Day 7 · Paths and files: one model, two disks | AI Inference Intensive Class</title>
+<meta name="description" content="In Linux, every file sits in one tree that starts at /. Inside WSL2 that tree joins two disks, and the same 2.02 GB model took a median 17.7 s to read through /mnt/c against 3.7 s from Linux's own disk.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass+Mono:wght@400;500&family=Overpass:ital,wght@0,200..700;1,300..500&display=swap">
+<link rel="stylesheet" href="../../style.css">
+<style>
+  #mots img { display: block; max-width: 100%; height: auto; }
+  pre.sortie { margin: 0; padding: 14px 16px; overflow-x: auto; font-family: var(--police-code); font-size: 0.8rem; line-height: 1.6;
+               background: var(--surface); border: 1px solid var(--filet); border-radius: 3px; color: var(--secondaire); }
+
+  /* The tree of this laptop's Linux */
+  .noeud { font-family: var(--police-code); font-size: 12.5px; fill: var(--texte); }
+  .noeud-menthe { fill: var(--marque-texte); font-weight: 500; }
+  .systeme { font-family: var(--police-code); font-size: 11.5px; fill: var(--discret); }
+  .systeme-menthe { fill: var(--marque-texte); }
+  .branche { stroke: var(--filet-fort); stroke-width: 1; fill: none; }
+
+  /* Demo: where a path lands */
+  .etiquette-demo { font-family: var(--police-code); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--discret); margin: 14px 0 6px; }
+  #start-buttons .bouton, #path-buttons .bouton { text-transform: none; letter-spacing: 0; }
+  .bouton code { font-size: 0.8rem; background: none; color: inherit; padding: 0; border: none; }
+</style>
+</head>
+<body class="classe-inference">
+<main class="page-jour">
+  <nav class="barre" aria-label="Related pages">
+    <a class="signature" href="https://akrambouznad789-cyber.github.io/"><svg viewBox="0 0 30 10" aria-hidden="true"><circle cx="4" cy="5" r="3.2" fill="currentColor"/><line x1="7.6" y1="5" x2="22.4" y2="5" stroke="currentColor" stroke-width="1.4"/><circle cx="26" cy="5" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>akram bouznad</a>
+    <ul class="liens-haut">
+      <li><a href="../../index.html">← The 140-day route</a></li>
+      <li><a href="https://akrambouznad789-cyber.github.io/roadmap-ia/">Roadmap</a></li>
+    </ul>
+  </nav>
+
+  <header class="entete">
+    <p class="surtitre">Day 7 of 140 · Phase 1: Foundations &amp; the machine</p>
+    <div class="compteur" role="img" aria-label="Day 7 of 140"><span style="width: calc(7 / 140 * 100%)"></span></div>
+    <h1>Paths and files: one model, two disks</h1>
+    <p class="chapeau">In Linux, every file sits in one tree that starts at <code>/</code>, and a path is the route to it. Inside WSL2, that tree joins two disks: Linux’s own, and Windows’ C: drive behind <code>/mnt/c</code>. With Linux’s file cache emptied, the same 2.02 GB model took a median 17.7 s to read through <code>/mnt/c</code>, and 3.7 s from Linux’s own disk.</p>
+  </header>
+
+  <section id="notions">
+    <h2><span class="numero">1</span>Notions</h2>
+    <p>Before an engine can multiply anything, it reads the model’s file from the disk into RAM, once (Day 3). On this laptop, Linux can reach that file at two different paths. Which one it uses decides how long the load takes.</p>
+
+    <h3>One tree, starting at <code>/</code></h3>
+    <figure class="carte">
+      <div class="defilant">
+        <svg class="schema" viewBox="0 0 720 312" role="img" aria-labelledby="tree-title tree-desc">
+          <title id="tree-title">Part of the Linux file tree on this laptop</title>
+          <desc id="tree-desc">A tree that starts at the root, slash. Under it: home, with the user's folder, written tilde, holding models slash llama3.2-3b.gguf, 1.9 G, on ext4, Linux's own disk, a 22.9 GB virtual disk file on C:. Then tmp, a tmpfs in RAM. Then proc, the kernel, no disk. Then mnt, holding c, which is Windows' C: drive, reached as 9p through a file server; under it Users, Admin, .ollama, models, with the manifests folder and the blobs folder holding sha256-dde5aa3f, the same model, 1.9 G.</desc>
+          <path class="branche" d="M30 34 V186 M30 60 H44 M30 138 H44 M30 164 H44 M30 186 H44"/>
+          <path class="branche" d="M56 64 V82 M56 86 H70"/>
+          <path class="branche" d="M82 90 V108 M82 112 H96"/>
+          <path class="branche" d="M56 194 V208 M56 212 H70"/>
+          <path class="branche" d="M82 216 V234 M82 238 H96"/>
+          <path class="branche" d="M108 242 V286 M108 264 H122 M108 290 H122"/>
+          <text class="noeud" x="24" y="38">/</text>
+          <text class="systeme" x="430" y="38">ext4 · Linux’s own disk</text>
+          <text class="noeud" x="50" y="64">home/</text>
+          <text class="noeud" x="76" y="90">admin_akram/   = ~</text>
+          <text class="noeud noeud-menthe" x="102" y="116">models/llama3.2-3b.gguf   1.9G</text>
+          <text class="systeme systeme-menthe" x="430" y="116">ext4 · read in 3.7 s (median)</text>
+          <text class="noeud" x="50" y="142">tmp/</text>
+          <text class="systeme" x="430" y="142">tmpfs · in RAM</text>
+          <text class="noeud" x="50" y="168">proc/</text>
+          <text class="systeme" x="430" y="168">proc · the kernel, no disk</text>
+          <text class="noeud" x="50" y="190">mnt/</text>
+          <text class="noeud" x="76" y="216">c/   = Windows’ C: drive</text>
+          <text class="systeme" x="430" y="216">9p · through a file server</text>
+          <text class="noeud" x="102" y="242">Users/Admin/.ollama/models/</text>
+          <text class="noeud" x="128" y="268">manifests/…/llama3.2/3b</text>
+          <text class="noeud" x="128" y="294">blobs/sha256-dde5aa3f…   1.9G</text>
+          <text class="systeme" x="430" y="294">9p · read in 17.7 s (median)</text>
+        </svg>
+      </div>
+      <figcaption>A few branches of the tree, with the file system under each one, as <code>df -hT</code> and <code>findmnt</code> report it on this laptop. <code>~</code> is short for the home directory, <code>/home/admin_akram</code>. Linux’s own disk is one 22.9 GB virtual disk file on C:, so both copies of the model end up on the same SSD: what differs is the route.</figcaption>
+    </figure>
+
+    <h3>A path is a route</h3>
+    <p>An absolute path starts at <code>/</code> and works from anywhere. A relative path starts from the directory you are in. Each piece then moves one step: <code>..</code> goes up one level, a name goes down into that directory, starting from where you are.</p>
+    <div class="defilant">
+      <table class="chiffres">
+        <thead>
+          <tr><th>From</th><th>You type</th><th>Steps</th><th>You land in</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>~</code></td><td><code>cd models</code></td><td>↓ models</td><td><code>~/models</code></td></tr>
+          <tr><td><code>~</code></td><td><code>cd ../../mnt/c</code></td><td>↑ ↑ ↓ mnt ↓ c</td><td><code>/mnt/c</code></td></tr>
+          <tr><td><code>/mnt/c/Users/Admin</code></td><td><code>cd ../../../home</code></td><td>↑ ↑ ↑ ↓ home</td><td><code>/mnt/home</code>: none</td></tr>
+          <tr><td>anywhere</td><td><code>cd /mnt/c/Users</code></td><td>/ ↓ mnt ↓ c ↓ Users</td><td><code>/mnt/c/Users</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <pre class="pseudo">resolve(path, here):
+    if path starts with "/": position = "/"      # absolute
+    else:                    position = here     # relative
+    for each piece between the "/":
+        "."  → stay
+        ".." → go up one level
+        name → go down into name (error if it does not exist here)
+    return position</pre>
+    <p>Three ups from <code>/mnt/c/Users/Admin</code> stop at <code>/mnt</code>, not at <code>/</code>; the name <code>home</code> is then looked for inside <code>/mnt</code>. That is the third row of the table, and the reason absolute paths exist.</p>
+
+    <h3>Where Ollama keeps the model</h3>
+    <p>On Windows, Ollama keeps its models in the <code>.ollama\models</code> folder of the user’s home directory (its FAQ gives the path), which Linux sees as <code>/mnt/c/Users/Admin/.ollama/models</code>. The weights are one file in <code>blobs/</code>, named after the SHA-256 hash of its content. The manifest of <code>llama3.2:3b</code> lists the blobs that make up the model; the weights are the layer of type <code>image.model</code>:</p>
+    <pre class="sortie">{"mediaType":"application/vnd.ollama.image.model",
+ "digest":"sha256:dde5aa3fc5ffc17176b5e8bdc82f587b24b2678c6c66101bf7da77af9f7ccdff",
+ "size":2019377376}</pre>
+    <p>The commands of the day, in Ubuntu on this laptop (the columns of <code>ls -lh</code> trimmed to the size and the name):</p>
+    <pre class="sortie">$ cd /mnt/c/Users/Admin/.ollama/models
+$ ls
+blobs  manifests  manifests-v2  metadata
+$ ls -lh blobs
+ 1.9G  sha256-dde5aa3fc5ffc17176b5e8bdc82f587b24b2678c6c66101bf7da77af9f7ccdff
+$ mkdir ~/models
+$ cp blobs/sha256-dde5aa3fc5ffc17176b5e8bdc82f587b24b2678c6c66101bf7da77af9f7ccdff ~/models/llama3.2-3b.gguf
+$ echo "llama3.2:3b, copied from Ollama's blob sha256-dde5aa3f" > ~/models/README.txt
+$ ls -lh ~/models
+   55  README.txt
+ 1.9G  llama3.2-3b.gguf</pre>
+    <p><code>ls -lh</code> counts in powers of 1,024: 2,019,377,376 bytes are 1.88 GiB, shown as <code>1.9G</code>. It is the GB against GiB gap of Day 2.</p>
+
+    <h3>Redirection</h3>
+    <p>A command writes to the screen unless it is sent somewhere else.</p>
+    <div class="defilant">
+      <table class="chiffres">
+        <thead>
+          <tr><th>You type</th><th>The output goes to</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>command</code></td><td>the screen</td></tr>
+          <tr><td><code>command &gt; file</code></td><td>the file, overwritten</td></tr>
+          <tr><td><code>command &gt;&gt; file</code></td><td>the end of the file</td></tr>
+          <tr><td><code>command | other</code></td><td>the input of another command</td></tr>
+          <tr><td><code>command &gt; /dev/null</code></td><td>nowhere: everything is read, nothing is kept</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>That last line is the measuring tool of the day: <code>time cat model &gt; /dev/null</code> reads every byte of the model and keeps none, so the time is the reading alone. One more redirection empties Linux’s file cache before each read, or the second read would come from RAM instead of the disk: <code>echo 3 &gt; /proc/sys/vm/drop_caches</code>. The “file” there is a setting of the kernel.</p>
+
+    <h3>Same file, two paths, two speeds</h3>
+    <div class="defilant">
+      <table class="chiffres">
+        <thead>
+          <tr><th>Path to the 2.02 GB model</th><th>File system</th><th>Median of 5 reads</th><th>Fastest – slowest</th><th>Median speed</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>/mnt/c/…/blobs/sha256-dde5…</code></td><td>9p</td><td>17.7 s</td><td>17.5 – 23.8 s</td><td>0.11 GB/s</td></tr>
+          <tr><td><code>~/models/llama3.2-3b.gguf</code></td><td>ext4</td><td>3.7 s</td><td>1.1 – 4.6 s</td><td>0.55 GB/s</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Through <code>/mnt/c</code>, Linux does not read Windows’ disk itself. Each read becomes a request to a file server on the Windows side, over the 9P protocol, and the data comes back the same way. Linux’s own disk is a virtual disk that Linux’s kernel reads with its own file system, ext4; Windows only sees one big file. Here the detour took 4.8 times as long, and every read through <code>/mnt/c</code> was slower than every read from Linux’s own disk.</p>
+    <p>For inference, this is load time: an engine in Linux that read the model from Ollama’s Windows folder would spend about 18 s loading it instead of about 4 (inferred from the reads, not measured with an engine). Microsoft’s documentation gives the same advice for any file: keep the files you work on from Linux in Linux’s own file system.</p>
+
+    <h3>Conditions of the measurement</h3>
+    <p>Windows 10 (build 19045), WSL 2 with Ubuntu 26.04 and Linux kernel 6.18, default settings. Linux’s file cache was emptied before each read; Windows’ own file cache was not, and it may hold parts of either file. The laptop was not quiet: other work ran in parallel, and Windows had about 1.8 GB of RAM available just after the notebook. In four test runs before this one, the medians were 11.5 to 13.0 s through <code>/mnt/c</code> and 1.0 to 4.0 s from Linux’s own disk: the gap varied from 3 to 12 times, but across all 21 reads per path, the fastest read through <code>/mnt/c</code> (7.4 s) stayed slower than the slowest read from Linux’s own disk (4.9 s). Why reads from Linux’s own disk vary so much is not established here.</p>
+
+    <h3>What to read</h3>
+    <p>William Shotts, <a href="https://linuxcommand.org/lc3_lts0020.php">“Learning the shell, Lesson 2: Navigation”</a>, section “cd”: the two paragraphs on absolute and relative pathnames, then “A Few Shortcuts”. Then <a href="https://linuxcommand.org/lc3_lts0070.php">Lesson 7, “I/O Redirection”</a>, sections “Standard Output” and “Pipelines”. Then Microsoft Learn, <a href="https://learn.microsoft.com/en-us/windows/wsl/filesystems#file-storage-and-performance-across-file-systems">“Working across file systems”</a>: what to look for is the sentence that says where to keep files when you work from Linux.</p>
+  </section>
+
+  <section id="demo">
+    <h2><span class="numero">2</span>Demo</h2>
+    <div class="carte">
+      <p class="note">Where does a path land, and on which disk? Pick where you are, then what you type after <code>cd</code>. The tree is a few real directories of this laptop’s Linux.</p>
+      <p class="etiquette-demo">You are in</p>
+      <div class="commandes" role="group" aria-label="Where you are" id="start-buttons"></div>
+      <p class="etiquette-demo">You type cd …</p>
+      <div class="commandes" role="group" aria-label="What you type after cd" id="path-buttons"></div>
+      <p class="etiquette-demo">Step by step</p>
+      <pre class="sortie" id="path-steps" aria-live="polite"></pre>
+      <p class="lecture" id="path-readout" aria-live="polite"></p>
+      <p class="note">Read times: medians of 5 reads of the 2.02 GB model in this day’s notebook, Linux’s file cache emptied before each read.</p>
+    </div>
+  </section>
+
+  <section id="mots">
+    <h2><span class="numero">3</span>What I did, in my words</h2>
+    <p>Basically, what I did was learn to navigate in Linux from Ubuntu, and understand how relative and absolute paths work: an absolute path starts with “/”, and a relative path lets me move through the folders more dynamically. I also came back to GiB: of course, Linux counts sizes in binary too.</p>
+    <figure>
+      <img src="model_read_two_paths_sombre.png" width="1189" height="465" alt="Horizontal bar chart, seconds to read the 2.02 GB model, measured on this laptop. Top row, grey, Windows' C: drive through /mnt/c: a bar to the median, 17.7 s, with five dots for the five reads, from 17.5 to 23.8 s. Bottom row, mint, Linux's own disk under ~/models: a bar to the median, 3.7 s, with five dots from 1.1 to 4.6 s.">
+      <figcaption>Seconds to read the 2.02 GB model, with Linux’s file cache emptied before each read. Bar: the median of 5 reads; dots: each read. Grey: through <code>/mnt/c</code> (9p); mint: from Linux’s own disk (ext4). Measured with other work running on the laptop.</figcaption>
+    </figure>
+    <p>The notebook: <a href="https://github.com/akrambouznad789-cyber/ai-inference-intensive-class/blob/main/docs/days/day-007/day-007.ipynb">day-007.ipynb</a> · the numbers: <a href="model_read_two_paths.csv">model_read_two_paths.csv</a>.</p>
+  </section>
+
+  <section id="sources" class="sources">
+    <h2>Sources</h2>
+    <ul class="cartes-sources">
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · William Shotts, LinuxCommand.org</p>
+        <h3>Learning the shell, Lesson 2: Navigation</h3>
+        <p class="passage">Section “cd”: absolute and relative pathnames; then “A Few Shortcuts”</p>
+        <a class="bouton-source" href="https://linuxcommand.org/lc3_lts0020.php">Read the lesson ↗</a>
+      </li>
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · William Shotts, LinuxCommand.org</p>
+        <h3>Learning the shell, Lesson 7: I/O Redirection</h3>
+        <p class="passage">Sections “Standard Output” (<code>&gt;</code> and <code>&gt;&gt;</code>) and “Pipelines” (<code>|</code>)</p>
+        <a class="bouton-source" href="https://linuxcommand.org/lc3_lts0070.php">Read the lesson ↗</a>
+      </li>
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · Microsoft Learn</p>
+        <h3>Working across file systems</h3>
+        <p class="passage">Section “File storage and performance across file systems”</p>
+        <p class="citation">“For the fastest performance speed, store your files in the WSL file system if you are working in a Linux command line (Ubuntu, OpenSUSE, etc).”</p>
+        <a class="bouton-source" href="https://learn.microsoft.com/en-us/windows/wsl/filesystems#file-storage-and-performance-across-file-systems">Read the section ↗</a>
+      </li>
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · Ollama documentation</p>
+        <h3>FAQ</h3>
+        <p class="passage">Question “Where are models stored?”, the Windows line</p>
+        <a class="bouton-source" href="https://docs.ollama.com/faq#where-are-models-stored">Read the answer ↗</a>
+      </li>
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · The Linux Kernel documentation</p>
+        <h3>Documentation for /proc/sys/vm/</h3>
+        <p class="passage">Section “drop_caches”</p>
+        <p class="citation">“Writing to this will cause the kernel to drop clean caches, as well as reclaimable slab objects like dentries and inodes.”</p>
+        <a class="bouton-source" href="https://docs.kernel.org/admin-guide/sysctl/vm.html#drop-caches">Read the section ↗</a>
+      </li>
+    </ul>
+    <p class="attribution">Notions, demo and notebook: the AI assistant. The terminal commands and the notebook were run on this laptop by the AI assistant, at Akram’s request. Words: Akram. English translation of his words: the AI assistant.</p>
+  </section>
+  <footer class="pied">
+    <div class="pied-colonnes">
+      <div><p class="pied-titre">Classes</p><ul><li><a href="https://akrambouznad789-cyber.github.io/applied-ai-intensive-class/">Applied AI</a></li><li><a href="https://akrambouznad789-cyber.github.io/ai-inference-intensive-class/">AI Inference</a></li></ul></div>
+      <div><p class="pied-titre">Path</p><ul><li><a href="https://akrambouznad789-cyber.github.io/">Showcase</a></li><li><a href="https://akrambouznad789-cyber.github.io/roadmap-ia/">Roadmap</a></li></ul></div>
+      <div><p class="pied-titre">Code</p><ul><li><a href="https://github.com/akrambouznad789-cyber">GitHub</a></li></ul></div>
+      <div><p class="pied-titre">Contact</p><ul><li><a href="https://www.linkedin.com/in/akram-bouznad-68aa7b292/">LinkedIn</a></li></ul></div>
+    </div>
+    <svg class="pied-nom" viewBox="0 0 1000 128" role="img" aria-label="Akram Bouznad"><text x="0" y="106" font-size="150" textLength="1000" lengthAdjust="spacingAndGlyphs">akram bouznad</text></svg>
+    <p class="pied-bas"><span>Local models and running things on premise.</span><span>Polytechnique Montréal · CIRANO</span></p>
+  </footer>
+</main>
+<script>
+  const HOME = "/home/admin_akram";   // what ~ stands for in this laptop's Linux
+  // A few real directories of this laptop's Linux, enough for the demo.
+  const EXISTING_DIRECTORIES = new Set([
+    "/", "/home", HOME, `${HOME}/models`, "/tmp", "/proc", "/mnt", "/mnt/c", "/mnt/wsl", "/mnt/wslg",
+    "/mnt/c/Users", "/mnt/c/Users/Admin", "/mnt/c/Users/Admin/.ollama", "/mnt/c/Users/Admin/.ollama/models",
+    "/mnt/c/Users/Admin/.ollama/models/blobs", "/mnt/c/Users/Admin/.ollama/models/manifests",
+  ]);
+  const MEDIAN_READ_SECONDS = { ext4: 3.7, "9p": 17.7 };   // measured in this day's notebook
+  const STARTS = ["~", "/mnt/c/Users/Admin", "/"];
+  const TYPED_PATHS = ["models", "..", "../../../home", "../../../../home", "/home", ".ollama/models/blobs",
+                       "../../mnt/c/Users/Admin/.ollama/models/blobs", "/mnt/c/Users/Admin/.ollama/models/blobs", "/blobs"];
+
+  const startButtons = document.getElementById("start-buttons");
+  const pathButtons = document.getElementById("path-buttons");
+  let start = STARTS[0];
+  let typed = TYPED_PATHS[0];
+
+  const expandHome = (path) => (path === "~" || path.startsWith("~/")) ? HOME + path.slice(1) : path;
+  const parentOf = (directory) => directory === "/" ? "/" : (directory.slice(0, directory.lastIndexOf("/")) || "/");
+  const childOf = (directory, name) => directory === "/" ? `/${name}` : `${directory}/${name}`;
+
+  function fileSystemOf(directory) {
+    if (directory === "/mnt/c" || directory.startsWith("/mnt/c/")) {
+      return { name: "9p", text: `Windows’ C: drive, through a 9P file server. The model stored on this side read in a median ${MEDIAN_READ_SECONDS["9p"]} s.` };
+    }
+    if (directory === "/tmp" || directory.startsWith("/tmp/")) return { name: "tmpfs", text: "tmpfs: in RAM, not on a disk; its files vanish when Linux stops." };
+    if (directory === "/proc" || directory.startsWith("/proc/")) return { name: "proc", text: "proc: no disk at all; the kernel writes these files when you read them." };
+    if (directory === "/mnt/wsl" || directory.startsWith("/mnt/wsl")) return { name: "other", text: "a small mount that WSL uses for itself." };
+    return { name: "ext4", text: `Linux’s own disk (ext4, one 22.9 GB file on C:). The model stored on this disk read in a median ${MEDIAN_READ_SECONDS.ext4} s.` };
+  }
+
+  function resolve(startDirectory, path) {
+    const expanded = expandHome(path);
+    let position = expanded.startsWith("/") ? "/" : startDirectory;
+    const steps = [[expanded.startsWith("/") ? "from /" : "start", position]];
+    for (const piece of expanded.split("/").filter((part) => part !== "" && part !== ".")) {
+      if (piece === "..") {
+        position = parentOf(position);
+        steps.push(["..", position]);
+        continue;
+      }
+      const next = childOf(position, piece);
+      if (!EXISTING_DIRECTORIES.has(next)) {
+        steps.push([piece, `${next}   ✗ no such directory`]);
+        return { steps, landed: null };
+      }
+      position = next;
+      steps.push([piece, position]);
+    }
+    return { steps, landed: position };
+  }
+
+  function render() {
+    const { steps, landed } = resolve(expandHome(start), typed);
+    const labelWidth = Math.max(...steps.map(([label]) => label.length)) + 3;
+    document.getElementById("path-steps").textContent =
+      steps.map(([label, where]) => label.padEnd(labelWidth) + where).join("\n");
+    const readout = document.getElementById("path-readout");
+    const strong = document.createElement("strong");
+    if (landed === null) {
+      strong.textContent = `bash: cd: ${typed}: No such file or directory.`;
+      readout.replaceChildren(strong, " A name is looked for where you are, never back at /.");
+    } else {
+      strong.textContent = `You land in ${landed}.`;
+      readout.replaceChildren(strong, ` ${fileSystemOf(landed).text}`);
+    }
+    for (const button of startButtons.children) button.setAttribute("aria-pressed", String(button.dataset.value === start));
+    for (const button of pathButtons.children) button.setAttribute("aria-pressed", String(button.dataset.value === typed));
+  }
+
+  function addButtons(group, values, choose) {
+    for (const value of values) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "bouton";
+      button.dataset.value = value;
+      const code = document.createElement("code");
+      code.textContent = value;
+      button.append(code);
+      button.addEventListener("click", () => { choose(value); render(); });
+      group.append(button);
+    }
+  }
+
+  addButtons(startButtons, STARTS, (value) => { start = value; });
+  addButtons(pathButtons, TYPED_PATHS, (value) => { typed = value; });
+  render();
+</script>
+</body>
+</html>

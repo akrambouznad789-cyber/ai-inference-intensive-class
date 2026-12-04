@@ -45,7 +45,8 @@ MOTIFS_GENERIQUES = {
     "numéro de téléphone": re.compile(r"(?<![\d.])\d{3}[-. ]\d{3}[-. ]\d{4}(?![\d.])"),
     # Plusieurs barres obliques inverses : le JSON d'un carnet les double (C:\\Users).
     "chemin local Windows": re.compile(r"[A-Za-z]:(?:\\+|/)Users(?:\\+|/)"),
-    "chemin local Git Bash": re.compile(r"/[a-z]/Users/"),
+    # Un chemin vu depuis WSL (/mnt/c/Users/...) est écrit exprès dans une page sur Linux, pas une fuite de Git Bash.
+    "chemin local Git Bash": re.compile(r"(?<!/mnt)/[a-z]/Users/"),
 }
 MOTIF_LIEN_LOCAL = re.compile(r"""(?:href|src)\s*=\s*["']([^"'#?]+)""", re.IGNORECASE)
 PREFIXES_LIEN_EXTERNE = ("http://", "https://", "mailto:", "tel:", "data:", "//")
