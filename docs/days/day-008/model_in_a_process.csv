@@ -1,0 +1,4 @@
+moment,RAM available in Linux (GB),held by the process (GB)
+before,7.54,0.0
+process holds the model,5.53,2.03
+after kill,7.54,0.0

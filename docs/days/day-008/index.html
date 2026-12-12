@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Day 8 · Processes and permissions: a model inside a process | AI Inference Intensive Class</title>
+<meta name="description" content="A program on disk does nothing; running, it is a process with a PID, an owner and its own memory. A process that loaded the 2.02 GB model held 2.03 GB of Linux's RAM, and kill gave it back. Permissions decide who may read, write or run a file.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass+Mono:wght@400;500&family=Overpass:ital,wght@0,200..700;1,300..500&display=swap">
+<link rel="stylesheet" href="../../style.css">
+<style>
+  #mots img { display: block; max-width: 100%; height: auto; }
+  pre.sortie { margin: 0; padding: 14px 16px; overflow-x: auto; font-family: var(--police-code); font-size: 0.8rem; line-height: 1.6;
+               background: var(--surface); border: 1px solid var(--filet); border-radius: 3px; color: var(--secondaire); }
+
+  /* From a file to a process */
+  .boite { fill: none; stroke: var(--filet-fort); stroke-width: 1; }
+  .boite-menthe { fill: none; stroke: var(--marque); stroke-width: 1.4; }
+  .titre-boite { font-family: var(--police-code); font-size: 11px; letter-spacing: 0.06em; fill: var(--discret); }
+  .noeud { font-family: var(--police-code); font-size: 12.5px; fill: var(--texte); }
+  .noeud-menthe { fill: var(--marque-texte); font-weight: 500; }
+  .systeme { font-family: var(--police-code); font-size: 11.5px; fill: var(--discret); }
+  .fleche { stroke: var(--filet-fort); stroke-width: 1.2; fill: none; marker-end: url(#pointe); }
+  .fleche-menthe { stroke: var(--marque); }
+
+  /* Demo: who may do what */
+  .etiquette-demo { font-family: var(--police-code); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--discret); margin: 14px 0 6px; }
+  #file-buttons .bouton, #user-buttons .bouton, #action-buttons .bouton { text-transform: none; letter-spacing: 0; }
+  .bouton code { font-size: 0.8rem; background: none; color: inherit; padding: 0; border: none; }
+
+  /* Tables of words, not numbers: everything to the left */
+  table.chiffres.mots th, table.chiffres.mots td { text-align: left; }
+</style>
+</head>
+<body class="classe-inference">
+<main class="page-jour">
+  <nav class="barre" aria-label="Related pages">
+    <a class="signature" href="https://akrambouznad789-cyber.github.io/"><svg viewBox="0 0 30 10" aria-hidden="true"><circle cx="4" cy="5" r="3.2" fill="currentColor"/><line x1="7.6" y1="5" x2="22.4" y2="5" stroke="currentColor" stroke-width="1.4"/><circle cx="26" cy="5" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>akram bouznad</a>
+    <ul class="liens-haut">
+      <li><a href="../../index.html">← The 140-day route</a></li>
+      <li><a href="https://akrambouznad789-cyber.github.io/roadmap-ia/">Roadmap</a></li>
+    </ul>
+  </nav>
+
+  <header class="entete">
+    <p class="surtitre">Day 8 of 140 · Phase 1: Foundations &amp; the machine</p>
+    <div class="compteur" role="img" aria-label="Day 8 of 140"><span style="width: calc(8 / 140 * 100%)"></span></div>
+    <h1>Processes and permissions: a model inside a process</h1>
+    <p class="chapeau">A program on disk does nothing. Once it runs, it is a process: a number (the PID), an owner and its own memory. On this laptop, a process that loaded the 2.02 GB model held 2.03 GB of Linux’s RAM, and <code>kill</code> gave it back in 0.21 s. Permissions decide who may read, write or run each file, and a model file is never a program, even when it is marked as one.</p>
+  </header>
+
+  <section id="notions">
+    <h2><span class="numero">1</span>Notions</h2>
+    <p>The engine is a program and the model is its data (Day 4). On the disk, Linux sees both as files. What runs, and what holds the weights in RAM while the model answers, is a process.</p>
+
+    <h3>From a file to a process</h3>
+    <figure class="carte">
+      <div class="defilant">
+        <svg class="schema" viewBox="0 0 720 230" role="img" aria-labelledby="process-title process-desc">
+          <title id="process-title">A program and a model on the disk; a process in RAM</title>
+          <desc id="process-desc">On the left, the disk, where nothing runs: the engine, a program, and llama3.2-3b.gguf, the model, data. An arrow labelled run goes from the engine to a process in RAM, on the right: PID, owner, and memory growing from 0 to the size of the weights. A mint arrow labelled read goes from the model file into the process's memory. Under the process: kill PID, the process is gone and its memory comes back; both files stay on the disk.</desc>
+          <defs><marker id="pointe" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#8E8E98"/></marker></defs>
+          <rect class="boite" x="10" y="20" width="260" height="150" rx="3"/>
+          <text class="titre-boite" x="24" y="42">DISK · NOTHING RUNS HERE</text>
+          <text class="noeud" x="24" y="80">engine</text>
+          <text class="systeme" x="24" y="98">a program</text>
+          <text class="noeud noeud-menthe" x="24" y="136">llama3.2-3b.gguf</text>
+          <text class="systeme" x="24" y="154">the model: data, 2.02 GB</text>
+          <rect class="boite-menthe" x="420" y="20" width="290" height="150" rx="3"/>
+          <text class="titre-boite" x="434" y="42">RAM · A PROCESS</text>
+          <text class="noeud" x="434" y="80">PID 812</text>
+          <text class="systeme" x="560" y="80">its number</text>
+          <text class="noeud" x="434" y="106">owner admin_akram</text>
+          <text class="systeme" x="610" y="106">who ran it</text>
+          <text class="noeud noeud-menthe" x="434" y="136">memory 0 → 2.03 GB</text>
+          <text class="systeme" x="434" y="154">RSS: the weights it holds</text>
+          <path class="fleche" d="M110 76 H412"/>
+          <text class="systeme" x="290" y="68">run</text>
+          <path class="fleche fleche-menthe" d="M180 132 H412"/>
+          <text class="systeme" x="290" y="124">read</text>
+          <text class="noeud" x="434" y="204">kill 812</text>
+          <text class="systeme" x="512" y="204">→ process gone, memory back</text>
+          <text class="systeme" x="24" y="204">both files stay on the disk</text>
+        </svg>
+      </div>
+      <figcaption>The PID and the sizes are an example; the measured run is below. RSS (resident set size) is the RAM a process holds, as <code>ps</code> reports it.</figcaption>
+    </figure>
+    <pre class="pseudo">run a program:
+    the kernel creates a process: a PID, an owner, empty memory
+    the process reads the model → its RSS grows by the weights
+kill PID:
+    the kernel sends the signal SIGTERM ("stop")
+    the program ends; the kernel takes its memory back</pre>
+    <div class="defilant">
+      <table class="chiffres mots">
+        <thead>
+          <tr><th>Command</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>ps</code></td><td>lists processes once: PID, owner, memory, program</td></tr>
+          <tr><td><code>top</code></td><td>the same list, refreshed every few seconds</td></tr>
+          <tr><td><code>kill PID</code></td><td>sends SIGTERM: the program may finish cleanly</td></tr>
+          <tr><td><code>kill -9 PID</code></td><td>sends SIGKILL: the kernel ends it, no cleanup</td></tr>
+          <tr><td><code>which python3</code></td><td>where the program’s file is: <code>/usr/bin/python3</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>A program can catch SIGTERM and tidy up first; it can never catch SIGKILL. That is why <code>kill</code> comes first and <code>kill -9</code> only if the process does not stop.</p>
+
+    <h3>The measurement: load, look, kill</h3>
+    <p>No engine runs inside this laptop’s Linux yet, so a short Python program stands in for an engine’s load step: <a href="hold_model.py">hold_model.py</a> reads every byte of the model into its own memory, then waits. As it reads, it tells Linux to drop its file cache of the model, so the RAM holds one copy of the weights: the one inside the process. The notebook starts it in the background, looks at it with <code>ps</code>, then kills it.</p>
+    <pre class="sortie">$ ps -o pid,user:16,rss,comm -p 26455
+    PID USER               RSS COMMAND
+  26455 admin_akram      1982424 python3</pre>
+    <div class="defilant">
+      <table class="chiffres">
+        <thead>
+          <tr><th>Moment</th><th>RAM available in Linux</th><th>Held by the process</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>before</td><td>7.54 GB</td><td>0</td></tr>
+          <tr><td>the process holds the model</td><td>5.53 GB</td><td>2.03 GB</td></tr>
+          <tr><td>after <code>kill</code></td><td>7.54 GB</td><td>0</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Linux’s available RAM fell by 2.02 GB, the size of the model file. The process held 2.03 GB (1,982,424 KiB): the model, plus about 0.01 GB for Python itself. Loading took 8.27 s. After <code>kill</code>, the PID was gone in 0.21 s, and the RAM available in Linux was back to 7.54 GB. The model file never left the disk. An engine also keeps its weights in RAM for as long as its process runs, plus working memory for the context (Day 3).</p>
+
+    <h3>Conditions of the measurement</h3>
+    <p>Windows 10 (build 19045), WSL 2 with Ubuntu 26.04 and Linux kernel 6.18, default settings: Linux sees 8.16 GB of the laptop’s 16.84 GB of RAM (Day 6). The model was read from Linux’s own disk (<code>~/models</code>, Day 7). RAM available is <code>MemAvailable</code> in <code>/proc/meminfo</code>. The time until the process was gone was measured inside Linux, by asking every 0.01 s whether the PID still existed. The laptop was not quiet: other work ran in parallel, and Windows had between 0.9 and 1.4 GB of RAM available while the notebook was being tested. In two test runs of the notebook before this one, the process held 2.03 GB both times, loaded the model in 8.4 and 2.6 s, and was gone 0.34 and 0.09 s after <code>kill</code>.</p>
+
+    <h3>Who may do what: permissions</h3>
+    <p>Every file carries three boxes of three letters. Here is the model’s line on this laptop, as <code>cp</code> left it on Day 7:</p>
+    <pre class="sortie">-rwxr-xr-x  1  admin_akram  admin_akram  2019377376  llama3.2-3b.gguf
+│└┬┘└┬┘└┬┘     └────┬────┘  └────┬────┘
+│ │  │  │        owner        group
+│ │  │  └── others: everyone else
+│ │  └───── group: members of the file’s group
+│ └──────── user: the owner
+└────────── type: - a file, d a directory
+
+r = read (4)   w = write (2)   x = execute, run as a program (1)</pre>
+    <div class="defilant">
+      <table class="chiffres">
+        <thead>
+          <tr><th>Letters</th><th>Sum per box</th><th>For <code>chmod</code></th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>rwx r-x r-x</code></td><td>4+2+1 · 4+1 · 4+1</td><td><code>755</code></td></tr>
+          <tr><td><code>rw- r-- r--</code></td><td>4+2 · 4 · 4</td><td><code>644</code></td></tr>
+          <tr><td><code>-w- --- ---</code></td><td>2 · 0 · 0</td><td><code>200</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <pre class="pseudo">a process wants to read, write or run a file:
+    if the process belongs to root → most checks are skipped
+    else pick one box:
+        user if it owns the file, else group if it is a member, else others
+    is the letter it needs (r, w or x) in that box?
+        yes → go on     no → "Permission denied"</pre>
+
+    <h3>A model file is not a program</h3>
+    <p>Seen from Linux, files under <code>/mnt/c</code> carry an <code>x</code> by default, this one included, and the copy kept it. The <code>x</code> only grants the right to try. The kernel then reads the first bytes of the file: a Linux program starts with <code>\x7fELF</code>, a script with <code>#!</code>. This file starts with <code>GGUF</code>:</p>
+    <pre class="sortie">$ ./llama3.2-3b.gguf
+bash: ./llama3.2-3b.gguf: cannot execute binary file: Exec format error
+$ chmod 644 llama3.2-3b.gguf
+$ ls -l llama3.2-3b.gguf
+-rw-r--r--  1  admin_akram  admin_akram  2019377376  llama3.2-3b.gguf</pre>
+    <p>It is Day 4 as Linux sees it: the engine runs, the model is read.</p>
+
+    <h3><code>sudo</code> and the redirection trap</h3>
+    <p><code>sudo</code> runs one command as root. A redirection is not part of that command: the shell opens the file first, with your rights. The kernel setting that empties Linux’s file cache (Day 7) is writable by root only (<code>--w------- root</code>):</p>
+    <pre class="sortie">sudo echo 3 &gt; /proc/sys/vm/drop_caches
+   1. bash, running as you, opens drop_caches for writing   → Permission denied, stop
+   2. sudo echo 3 never runs
+
+echo 3 | sudo tee /proc/sys/vm/drop_caches
+   1. echo 3, as you, writes "3" into the pipe
+   2. tee, started by sudo as root, opens the file itself    → allowed</pre>
+
+    <h3>What to read</h3>
+    <p>William Shotts, <a href="https://linuxcommand.org/lc3_lts0090.php">“Learning the shell, Lesson 9: Permissions”</a>, sections “File Permissions”, “chmod” (the table of 755, 644 and the others) and “Becoming the Superuser for a Short While”. Then <a href="https://linuxcommand.org/lc3_lts0100.php">Lesson 10, “Job Control”</a>, sections “Listing Running Processes” and “Killing a Process”: what to look for is how <code>ps</code> finds the PID that <code>kill</code> needs.</p>
+  </section>
+
+  <section id="demo">
+    <h2><span class="numero">2</span>Demo</h2>
+    <div class="carte">
+      <p class="note">Who may do what? Pick a file, who asks, and what they want to do. The answer follows the check above, step by step.</p>
+      <p class="etiquette-demo">File</p>
+      <div class="commandes" role="group" aria-label="File" id="file-buttons"></div>
+      <p class="etiquette-demo">Who asks</p>
+      <div class="commandes" role="group" aria-label="Who asks" id="user-buttons"></div>
+      <p class="etiquette-demo">To</p>
+      <div class="commandes" role="group" aria-label="What they want to do" id="action-buttons"></div>
+      <p class="etiquette-demo">Step by step</p>
+      <pre class="sortie" id="check-steps" aria-live="polite"></pre>
+      <p class="lecture" id="check-readout" aria-live="polite"></p>
+      <p class="note">Every answer ran in bash on this laptop: on the kernel setting itself, and on copies of the two other files with the same owner and the same letters.</p>
+    </div>
+  </section>
+
+  <section id="mots">
+    <h2><span class="numero">3</span>What I did, in my words</h2>
+    <p>I started a process in Linux that loads the model, and I followed it by watching the RAM available in Linux. Then I stopped the process with <code>kill</code> and saw the free RAM come back up: basically, a process takes a large share of the RAM while it runs. What was also interesting was seeing in <code>ls -l</code> how a <code>chmod</code> command removes a permission, like the x. Then, with <code>echo 3 &gt; /proc/sys/vm/drop_caches</code>: that file only had the write permission, or at least my user had no right to it, and the <code>&gt;</code> is opened by my shell, as me, before <code>sudo</code> even runs. The way around it is the vertical bar and <code>sudo tee</code>.</p>
+    <figure>
+      <img src="model_in_a_process_sombre.png" width="1184" height="525" alt="Bar chart, RAM available in Linux, measured on this laptop. Before: 7.54 GB, grey. While a process holds the model: 5.53 GB, mint, with 2.03 GB held by PID 26455. After kill: 7.54 GB, grey.">
+      <figcaption>RAM available in Linux (<code>MemAvailable</code>) at three moments: before, while a process holds the 2.02 GB model, and after <code>kill</code>. Measured with other work running on the laptop.</figcaption>
+    </figure>
+    <p>The notebook: <a href="https://github.com/akrambouznad789-cyber/ai-inference-intensive-class/blob/main/docs/days/day-008/day-008.ipynb">day-008.ipynb</a> · the loader: <a href="hold_model.py">hold_model.py</a> · the numbers: <a href="model_in_a_process.csv">model_in_a_process.csv</a>.</p>
+  </section>
+
+  <section id="sources" class="sources">
+    <h2>Sources</h2>
+    <ul class="cartes-sources">
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · William Shotts, LinuxCommand.org</p>
+        <h3>Learning the shell, Lesson 9: Permissions</h3>
+        <p class="passage">Sections “File Permissions”, “chmod” and “Becoming the Superuser for a Short While”</p>
+        <a class="bouton-source" href="https://linuxcommand.org/lc3_lts0090.php">Read the lesson ↗</a>
+      </li>
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · William Shotts, LinuxCommand.org</p>
+        <h3>Learning the shell, Lesson 10: Job Control</h3>
+        <p class="passage">Sections “Listing Running Processes” and “Killing a Process”</p>
+        <a class="bouton-source" href="https://linuxcommand.org/lc3_lts0100.php">Read the lesson ↗</a>
+      </li>
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · Linux manual pages</p>
+        <h3>ps(1)</h3>
+        <p class="passage">Section “Standard format specifiers”, the line <code>rss</code></p>
+        <p class="citation">“resident set size, the non-swapped physical memory that a task has used (in kibibytes).”</p>
+        <a class="bouton-source" href="https://man7.org/linux/man-pages/man1/ps.1.html#STANDARD_FORMAT_SPECIFIERS">Read the section ↗</a>
+      </li>
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · Linux manual pages</p>
+        <h3>signal(7)</h3>
+        <p class="passage">“Signal dispositions”, and the rows SIGTERM and SIGKILL of “Standard signals”</p>
+        <a class="bouton-source" href="https://man7.org/linux/man-pages/man7/signal.7.html#DESCRIPTION">Read the description ↗</a>
+      </li>
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · Linux manual pages</p>
+        <h3>execve(2)</h3>
+        <p class="passage">Section “Errors”, the entry <code>ENOEXEC</code>: the error behind “Exec format error”</p>
+        <a class="bouton-source" href="https://man7.org/linux/man-pages/man2/execve.2.html#ERRORS">Read the section ↗</a>
+      </li>
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · GNU Bash Reference Manual</p>
+        <h3>3.6 Redirections</h3>
+        <p class="passage">The first paragraph: who handles <code>&gt;</code>, and when</p>
+        <p class="citation">“Before a command is executed, its input and output may be redirected using a special notation interpreted by the shell.”</p>
+        <a class="bouton-source" href="https://www.gnu.org/software/bash/manual/html_node/Redirections.html">Read the section ↗</a>
+      </li>
+    </ul>
+    <p class="attribution">Notions, demo, notebook and loader: the AI assistant. Notebook run and measurement on this laptop: Akram. The terminal commands of the permissions part were run by the AI assistant, at Akram’s request. Words: Akram. English translation of his words: the AI assistant.</p>
+  </section>
+  <footer class="pied">
+    <div class="pied-colonnes">
+      <div><p class="pied-titre">Classes</p><ul><li><a href="https://akrambouznad789-cyber.github.io/applied-ai-intensive-class/">Applied AI</a></li><li><a href="https://akrambouznad789-cyber.github.io/ai-inference-intensive-class/">AI Inference</a></li></ul></div>
+      <div><p class="pied-titre">Path</p><ul><li><a href="https://akrambouznad789-cyber.github.io/">Showcase</a></li><li><a href="https://akrambouznad789-cyber.github.io/roadmap-ia/">Roadmap</a></li></ul></div>
+      <div><p class="pied-titre">Code</p><ul><li><a href="https://github.com/akrambouznad789-cyber">GitHub</a></li></ul></div>
+      <div><p class="pied-titre">Contact</p><ul><li><a href="https://www.linkedin.com/in/akram-bouznad-68aa7b292/">LinkedIn</a></li></ul></div>
+    </div>
+    <svg class="pied-nom" viewBox="0 0 1000 128" role="img" aria-label="Akram Bouznad"><text x="0" y="106" font-size="150" textLength="1000" lengthAdjust="spacingAndGlyphs">akram bouznad</text></svg>
+    <p class="pied-bas"><span>Local models and running things on premise.</span><span>Polytechnique Montréal · CIRANO</span></p>
+  </footer>
+</main>
+<script>
+  const YOU = "admin_akram";
+  // Four real files of this laptop's Linux, with the letters `ls -l` shows.
+  const FILES = [
+    { name: "llama3.2-3b.gguf, as copied", line: "-rwxr-xr-x  admin_akram  admin_akram  ~/models/llama3.2-3b.gguf",
+      owner: "admin_akram", letters: "rwxr-xr-x", starts: "GGUF", kernelSetting: false },
+    { name: "llama3.2-3b.gguf, after chmod 644", line: "-rw-r--r--  admin_akram  admin_akram  ~/models/llama3.2-3b.gguf",
+      owner: "admin_akram", letters: "rw-r--r--", starts: "GGUF", kernelSetting: false },
+    { name: "python3", line: "-rwxr-xr-x  root  root  /usr/bin/python3.14",
+      owner: "root", letters: "rwxr-xr-x", starts: "\\x7fELF", kernelSetting: false },
+    { name: "drop_caches", line: "--w-------  root  root  /proc/sys/vm/drop_caches",
+      owner: "root", letters: "-w-------", starts: null, kernelSetting: true },
+  ];
+  const USERS = [YOU, "root (sudo)"];
+  const ACTIONS = ["read", "write", "run"];
+  const LETTER = { read: "r", write: "w", run: "x" };
+  const DENIED = "Permission denied.";
+
+  // What bash printed on this laptop for each case (file index, user, action), where it was not a plain success.
+  const MEASURED_ERRORS = {
+    "0|admin_akram|run": "cannot execute binary file: Exec format error.",
+    "0|root (sudo)|run": "cannot execute binary file: Exec format error.",
+    "1|admin_akram|run": DENIED, "1|root (sudo)|run": DENIED,
+    "2|admin_akram|write": DENIED,
+    "3|admin_akram|read": DENIED, "3|admin_akram|write": DENIED, "3|admin_akram|run": DENIED,
+    "3|root (sudo)|read": DENIED, "3|root (sudo)|run": DENIED,
+  };
+
+  const fileButtons = document.getElementById("file-buttons");
+  const userButtons = document.getElementById("user-buttons");
+  const actionButtons = document.getElementById("action-buttons");
+  let fileIndex = 0;
+  let user = USERS[0];
+  let action = "run";
+
+  function check(file, who, wanted) {
+    const letter = LETTER[wanted];
+    const steps = [`file      ${file.line}`];
+    let allowed;
+    if (who !== YOU) {
+      if (file.kernelSetting) {
+        allowed = file.letters.includes(letter);
+        steps.push(`root      a kernel setting: its letters hold, even for root → ${file.letters}`);
+        steps.push(`letter    ${letter} in ${file.letters}? ${allowed ? "yes" : "no"}`);
+      } else if (wanted === "run") {
+        allowed = file.letters.includes("x");
+        steps.push("root      read and write skipped; to run, one x anywhere is enough");
+        steps.push(`letter    an x in ${file.letters}? ${allowed ? "yes" : "no"}`);
+      } else {
+        allowed = true;
+        steps.push(`root      ${wanted} is not checked for root`);
+      }
+    } else {
+      const ownsIt = file.owner === YOU;
+      const box = ownsIt ? file.letters.slice(0, 3) : file.letters.slice(6, 9);
+      allowed = box.includes(letter);
+      steps.push(`box       ${ownsIt ? "user (you own the file)" : "others (you are not the owner, nor in its group)"} → ${box}`);
+      steps.push(`letter    ${letter} in ${box}? ${allowed ? "yes" : "no"}`);
+    }
+    if (allowed && wanted === "run") {
+      const program = file.starts === "\\x7fELF";
+      steps.push(`content   first bytes ${file.starts} → ${program ? "a Linux program" : "not a program"}`);
+      allowed = program;
+    }
+    return { steps, allowed };
+  }
+
+  function render() {
+    const file = FILES[fileIndex];
+    const { steps, allowed } = check(file, user, action);
+    const measured = MEASURED_ERRORS[`${fileIndex}|${user}|${action}`];
+    if (allowed === Boolean(measured)) throw new Error("the check and the measured result disagree");
+    document.getElementById("check-steps").textContent = steps.join("\n");
+    const readout = document.getElementById("check-readout");
+    const strong = document.createElement("strong");
+    if (allowed) {
+      strong.textContent = "Allowed.";
+      readout.replaceChildren(strong, action === "run" ? " The program starts." : ` The ${action} goes through.`);
+    } else {
+      strong.textContent = measured;
+      readout.replaceChildren(strong, measured === DENIED ? " The letter is missing." : " The x let bash try; the content is not a program.");
+    }
+    for (const [group, value] of [[fileButtons, String(fileIndex)], [userButtons, user], [actionButtons, action]]) {
+      for (const button of group.children) button.setAttribute("aria-pressed", String(button.dataset.value === value));
+    }
+  }
+
+  function addButtons(group, values, labels, choose) {
+    values.forEach((value, position) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "bouton";
+      button.dataset.value = value;
+      const code = document.createElement("code");
+      code.textContent = labels[position];
+      button.append(code);
+      button.addEventListener("click", () => { choose(value); render(); });
+      group.append(button);
+    });
+  }
+
+  addButtons(fileButtons, FILES.map((_, index) => String(index)), FILES.map((file) => file.name), (value) => { fileIndex = Number(value); });
+  addButtons(userButtons, USERS, USERS, (value) => { user = value; });
+  addButtons(actionButtons, ACTIONS, ACTIONS, (value) => { action = value; });
+  render();
+</script>
+</body>
+</html>
