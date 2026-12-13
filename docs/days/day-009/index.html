@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Day 9 · Shell scripts: a script that watches a model load | AI Inference Intensive Class</title>
+<meta name="description" content="A script is a recipe of commands that bash can replay. One script loaded the 2.02 GB model, wrote Linux's RAM down every half second, then killed the loader: the RAM was taken 9.5 s before the loader said it had read the file.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass+Mono:wght@400;500&family=Overpass:ital,wght@0,200..700;1,300..500&display=swap">
+<link rel="stylesheet" href="../../style.css">
+<style>
+  #mots img { display: block; max-width: 100%; height: auto; }
+  pre.sortie { margin: 0; padding: 14px 16px; overflow-x: auto; font-family: var(--police-code); font-size: 0.8rem; line-height: 1.6;
+               background: var(--surface); border: 1px solid var(--filet); border-radius: 3px; color: var(--secondaire); }
+  table.chiffres.mots th, table.chiffres.mots td { text-align: left; }
+  table.chiffres.mots td:last-child { white-space: normal; font-family: inherit; }
+
+  /* Demo: replay the log */
+  .etiquette-demo { font-family: var(--police-code); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--discret); margin: 14px 0 6px; }
+  #replay-slider { width: 100%; accent-color: var(--marque); }
+  .jauge { position: relative; height: 14px; background: var(--surface); border: 1px solid var(--filet); border-radius: 2px; overflow: hidden; }
+  .jauge span { position: absolute; top: 0; bottom: 0; left: 0; }
+  #bar-available { background: var(--filet-fort); }
+  #bar-held { background: var(--marque); }
+  .ligne-script { color: var(--marque-texte); }
+</style>
+</head>
+<body class="classe-inference">
+<main class="page-jour">
+  <nav class="barre" aria-label="Related pages">
+    <a class="signature" href="https://akrambouznad789-cyber.github.io/"><svg viewBox="0 0 30 10" aria-hidden="true"><circle cx="4" cy="5" r="3.2" fill="currentColor"/><line x1="7.6" y1="5" x2="22.4" y2="5" stroke="currentColor" stroke-width="1.4"/><circle cx="26" cy="5" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>akram bouznad</a>
+    <ul class="liens-haut">
+      <li><a href="../../index.html">← The 140-day route</a></li>
+      <li><a href="https://akrambouznad789-cyber.github.io/roadmap-ia/">Roadmap</a></li>
+    </ul>
+  </nav>
+
+  <header class="entete">
+    <p class="surtitre">Day 9 of 140 · Phase 1: Foundations &amp; the machine</p>
+    <div class="compteur" role="img" aria-label="Day 9 of 140"><span style="width: calc(9 / 140 * 100%)"></span></div>
+    <h1>Shell scripts: a script that watches a model load</h1>
+    <p class="chapeau">A script is a recipe of commands that bash can replay. On this laptop, one script started a loader for the 2.02 GB model, wrote Linux’s RAM down about every half second, then killed the loader. Linux’s available RAM went from 7.58 to 5.53 GB and back to 7.57 GB. The surprise: the RAM was taken 9.5 s before the loader said it had read the file.</p>
+  </header>
+
+  <section id="notions">
+    <h2><span class="numero">1</span>Notions</h2>
+    <p>On Day 8, each step was one command: start the loader, look with <code>ps</code>, <code>kill</code>. A script writes those commands in a file, once, so that bash can replay them in order, at the same pace, every time. A measurement that is replayed the same way can be compared from one run to the next.</p>
+
+    <h3>From a text file to a program</h3>
+    <p>A script is a text file. Two things make it run like a program: its first line, <code>#!/bin/bash</code>, tells the kernel which program reads the rest; and its <code>x</code> letter, the right to run it (Day 8). Without the <code>x</code>, the kernel refuses before reading a single line:</p>
+    <pre class="sortie">$ ls -l watch_model.sh
+-rw-r--r--  1  admin_akram  admin_akram  2457  watch_model.sh
+$ ./watch_model.sh ~/models/llama3.2-3b.gguf
+bash: line 1: ./watch_model.sh: Permission denied
+$ chmod +x watch_model.sh
+$ ls -l watch_model.sh
+-rwxr-xr-x  1  admin_akram  admin_akram  2457  watch_model.sh</pre>
+    <p>The <code>./</code> says where the file is: in this folder. Bash does not look in the current folder for programs on its own.</p>
+
+    <h3>What the script does</h3>
+    <pre class="pseudo">watch_model.sh MODEL
+    write the first line of memory_log.csv
+    sample twice                          ← before
+    start hold_model.py MODEL in the background, keep its PID
+    until the loader writes "loaded":
+        sample                            ← loading
+    sample 10 times                       ← holding, about 5 s
+    kill the PID
+    sample 6 times                        ← after kill
+
+sample:
+    read MemAvailable in /proc/meminfo    → RAM available in Linux
+    ask ps for the PID's RSS              → RAM held by the loader
+    print one line, add it to memory_log.csv, wait 0.5 s</pre>
+    <div class="defilant">
+      <table class="chiffres mots">
+        <thead>
+          <tr><th>In the script</th><th>What it does</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>#!/bin/bash</code></td><td>the program that reads this file</td></tr>
+          <tr><td><code>set -euo pipefail</code></td><td>stop at the first command that fails, instead of going on with a wrong value</td></tr>
+          <tr><td><code>"$1"</code></td><td>the first word typed after the script’s name: here, the model’s path</td></tr>
+          <tr><td><code>&gt;</code> and <code>&gt;&gt;</code></td><td>write a new file; add a line at the end of a file (Day 7)</td></tr>
+          <tr><td><code>command &amp;</code></td><td>start it in the background, and go on at once</td></tr>
+          <tr><td><code>$!</code></td><td>the PID of what <code>&amp;</code> just started</td></tr>
+          <tr><td><code>until … do … done</code></td><td>repeat until a command succeeds: here, <code>grep</code> finding “loaded”</td></tr>
+          <tr><td><code>trap '…' EXIT</code></td><td>run this when the script ends, even early (Ctrl+C, an error): it kills the loader, so the RAM never stays taken</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The whole script is 58 lines, with a comment on each delicate line: <a href="watch_model.sh">watch_model.sh</a>. The loader is the one of Day 8: <a href="../day-008/hold_model.py">hold_model.py</a>. <code>htop</code> shows the same numbers live; the script writes them down, so they can be read again and drawn.</p>
+
+    <h3>The measurement</h3>
+    <div class="defilant">
+      <table class="chiffres">
+        <thead>
+          <tr><th>Moment</th><th>Seconds since the script started</th><th>RAM available in Linux</th><th>Held by the loader</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>before</td><td>0.5</td><td>7.58 GB</td><td>0</td></tr>
+          <tr><td>RAM taken</td><td>5.6</td><td>5.53 GB</td><td>2.03 GB</td></tr>
+          <tr><td>“loaded” seen</td><td>15.1</td><td>5.53 GB</td><td>2.03 GB</td></tr>
+          <tr><td>just before <code>kill</code></td><td>19.8</td><td>5.54 GB</td><td>2.03 GB</td></tr>
+          <tr><td>RAM back</td><td>20.9</td><td>7.57 GB</td><td>0</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The loader took 2.04 GB of Linux’s available RAM and held 2.03 GB, as on Day 8. Then the line that did not fit: the loader wrote <code>loaded 2019377376 bytes in 9.20 s</code>, but its RAM was already at the top 9.5 s before the script saw that line.</p>
+
+    <h3>Two steps, not one</h3>
+    <p>The loader does two things, and only the second one is timed. First, <code>bytearray(model_size_bytes)</code> makes room for the whole model: Python fills those 2.02 GB with zeros. Linux hands a page of RAM to a process when the process first writes it, so writing the zeros is what takes the RAM. Then the file is read over the zeros, into pages the process already holds: the curve stays flat.</p>
+    <pre class="sortie">step 1  bytearray(2 019 377 376)
+        00 00 00 00 …  zeros        the RAM goes: 1.1 → 5.6 s
+        ── the loader’s clock starts here ──
+step 2  readinto(…)
+        47 47 55 46 …  the file     no new RAM: 9.20 s by its own count</pre>
+    <p>A check, with a smaller array in the same Linux: <code>bytearray(500_000_000)</code> took a Python process from 0.01 to 0.51 GB of RAM in 0.76 s, before a single byte of any file was read. The curve of RAM says when the room is taken, not when the data arrives. An engine that maps the model file into memory instead (<code>mmap</code>) fills its RAM as it reads.</p>
+
+    <h3>A measurement is never finer than its step</h3>
+    <p>The script looks about every half second, plus the time its own commands take: the gaps between samples run from 0.5 to 1.1 s. So the 9.5 s between “RAM taken” and “loaded” is longer than the 9.20 s the loader counted: the script sees each event at its next look, not at the instant it happens. The same goes for <code>kill</code>: the RAM is seen back 1.1 s after the last sample with the model, while Day 8, looking every 0.01 s, timed the end of the process at 0.21 s. That 1.1 s is the step of the script, not the speed of <code>kill</code>.</p>
+
+    <h3>Conditions of the measurement</h3>
+    <p>Windows 10 (build 19045), WSL 2 with Ubuntu 26.04 and Linux kernel 6.18, default settings: Linux sees 8.16 GB of the laptop’s 16.84 GB of RAM (Day 6). The model was read from Linux’s own disk (<code>~/models</code>, Day 7). RAM available is <code>MemAvailable</code> in <code>/proc/meminfo</code>; RAM held is the loader’s RSS, from <code>ps</code>. As it reads, the loader tells Linux to drop its file cache of the model (Day 8), so the RAM holds one copy of the weights. One run; what else ran on the laptop at the time was not recorded.</p>
+
+    <h3>What to read</h3>
+    <p>William Shotts, <a href="https://linuxcommand.org/lc3_wss0010.php">“Writing shell scripts, Lesson 1”</a>, sections “Writing a Script” and “Setting Permissions”: what to look for is why the script needs <code>chmod</code> and <code>./</code> before it runs.</p>
+  </section>
+
+  <section id="demo">
+    <h2><span class="numero">2</span>Demo</h2>
+    <div class="carte">
+      <p class="note">Replay the run. Drag through the 41 lines the script wrote on this laptop: each one shows what Linux had, what the loader held, and which part of the script was running.</p>
+      <label class="etiquette-demo" for="replay-slider">Sample</label>
+      <input type="range" id="replay-slider" min="0" max="40" step="1" value="0">
+      <p class="etiquette-demo">The line the script wrote</p>
+      <pre class="sortie" id="replay-line" aria-live="polite"></pre>
+      <p class="etiquette-demo">RAM available in Linux, of 8.16 GB</p>
+      <div class="jauge"><span id="bar-available"></span></div>
+      <p class="etiquette-demo">Held by the loader</p>
+      <div class="jauge"><span id="bar-held"></span></div>
+      <p class="etiquette-demo">Running in the script</p>
+      <pre class="sortie ligne-script" id="replay-step"></pre>
+      <p class="lecture" id="replay-readout" aria-live="polite"></p>
+      <p class="note">Every value is a measured sample from <a href="memory_log.csv">memory_log.csv</a>; nothing is simulated.</p>
+    </div>
+  </section>
+
+  <section id="mots">
+    <h2><span class="numero">3</span>What I did, in my words</h2>
+    <p>I saw Linux commands that deal with permissions, and I also noticed that the <code>kill</code> command was different: it works in a different way to stop a script. A script can also run commands one after the other, reading its bytes one by one. Very important: Ctrl+C stops a script running in the foreground, while the loader, started with <code>&amp;</code>, runs in the background and ignores SIGINT. It is important to understand that <code>&amp;</code> starts a command in the background: without <code>&amp;</code>, bash waits for the loader forever, and the CSV only has the lines from before. That is also why a <code>trap</code> is needed, for after the Ctrl+C.</p>
+    <figure>
+      <img src="ram_during_the_script_sombre.png" width="1183" height="554" alt="Line chart over 23 seconds, measured on this laptop. Grey: RAM available in Linux, 7.58 GB, falling to 5.53 GB between 1 and 5.6 s, flat until the kill at about 20.3 s, then back to 7.57 GB. Mint: RAM held by the loader, rising from 0 to 2.03 GB over the same seconds, flat, then 0 after the kill. A darker band from 1 to 5.6 s is labelled 2 GB of zeros written; a lighter band from 5.6 to 15.1 s, the file read over the zeros.">
+      <figcaption>RAM available in Linux (<code>MemAvailable</code>, grey) and RAM held by the loader (RSS, mint), one point per sample of the script. The bands are the loader’s two steps.</figcaption>
+    </figure>
+    <p>The notebook: <a href="https://github.com/akrambouznad789-cyber/ai-inference-intensive-class/blob/main/docs/days/day-009/day-009.ipynb">day-009.ipynb</a> · the script: <a href="watch_model.sh">watch_model.sh</a> · the log: <a href="memory_log.csv">memory_log.csv</a>.</p>
+  </section>
+
+  <section id="sources" class="sources">
+    <h2>Sources</h2>
+    <ul class="cartes-sources">
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · William Shotts, LinuxCommand.org</p>
+        <h3>Writing shell scripts, Lesson 1: Writing your first script and getting it to work</h3>
+        <p class="passage">Sections “Writing a Script” and “Setting Permissions”</p>
+        <p class="citation">“A shell script is a file that contains ASCII text.”</p>
+        <a class="bouton-source" href="https://linuxcommand.org/lc3_wss0010.php">Read the lesson ↗</a>
+      </li>
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · GNU Bash Reference Manual</p>
+        <h3>3.4.2 Special Parameters</h3>
+        <p class="passage">The entry <code>!</code>: the PID of the last command started with <code>&amp;</code></p>
+        <a class="bouton-source" href="https://www.gnu.org/software/bash/manual/html_node/Special-Parameters.html">Read the section ↗</a>
+      </li>
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · GNU Bash Reference Manual</p>
+        <h3>4.1 Bourne Shell Builtins</h3>
+        <p class="passage">The entry <code>trap</code>, and what <code>EXIT</code> means there</p>
+        <p class="citation">“If a sigspec is 0 or EXIT, action is executed when the shell exits.”</p>
+        <a class="bouton-source" href="https://www.gnu.org/software/bash/manual/html_node/Bourne-Shell-Builtins.html">Read the section ↗</a>
+      </li>
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · Linux manual pages</p>
+        <h3>proc_meminfo(5)</h3>
+        <p class="passage">Section “Description”, the entry <code>MemAvailable</code></p>
+        <p class="citation">“An estimate of how much memory is available for starting new applications, without swapping.”</p>
+        <a class="bouton-source" href="https://man7.org/linux/man-pages/man5/proc_meminfo.5.html#DESCRIPTION">Read the section ↗</a>
+      </li>
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · Python documentation</p>
+        <h3>Built-in Types: Bytearray Objects</h3>
+        <p class="passage">The ways to create a bytearray: from an integer, a zero-filled array of that length</p>
+        <a class="bouton-source" href="https://docs.python.org/3/library/stdtypes.html#bytearray-objects">Read the section ↗</a>
+      </li>
+    </ul>
+    <p class="attribution">Notions, demo, script, notebook and loader: the AI assistant. The script was run by Akram on this laptop; the notebook that reads its log was run by the AI assistant, at Akram’s request, and so was the check with the smaller array. Words: Akram. English translation of his words: the AI assistant.</p>
+  </section>
+  <footer class="pied">
+    <div class="pied-colonnes">
+      <div><p class="pied-titre">Classes</p><ul><li><a href="https://akrambouznad789-cyber.github.io/applied-ai-intensive-class/">Applied AI</a></li><li><a href="https://akrambouznad789-cyber.github.io/ai-inference-intensive-class/">AI Inference</a></li></ul></div>
+      <div><p class="pied-titre">Path</p><ul><li><a href="https://akrambouznad789-cyber.github.io/">Showcase</a></li><li><a href="https://akrambouznad789-cyber.github.io/roadmap-ia/">Roadmap</a></li></ul></div>
+      <div><p class="pied-titre">Code</p><ul><li><a href="https://github.com/akrambouznad789-cyber">GitHub</a></li></ul></div>
+      <div><p class="pied-titre">Contact</p><ul><li><a href="https://www.linkedin.com/in/akram-bouznad-68aa7b292/">LinkedIn</a></li></ul></div>
+    </div>
+    <svg class="pied-nom" viewBox="0 0 1000 128" role="img" aria-label="Akram Bouznad"><text x="0" y="106" font-size="150" textLength="1000" lengthAdjust="spacingAndGlyphs">akram bouznad</text></svg>
+    <p class="pied-bas"><span>Local models and running things on premise.</span><span>Polytechnique Montréal · CIRANO</span></p>
+  </footer>
+</main>
+<script>
+  // The 41 samples of memory_log.csv: seconds, RAM available in Linux (GB), RAM held by the loader (GB), phase.
+  const SAMPLES = [[0.0,7.58,0.0,"before"],[0.5,7.58,0.0,"before"],[1.1,7.58,0.01,"loading"],[1.6,7.29,0.28,"loading"],[2.1,6.92,0.65,"loading"],[2.6,6.77,0.81,"loading"],[3.7,6.59,1.01,"loading"],[4.6,6.14,1.42,"loading"],[5.1,5.76,1.8,"loading"],[5.6,5.53,2.03,"loading"],[6.4,5.53,2.03,"loading"],[7.5,5.53,2.03,"loading"],[8.0,5.54,2.03,"loading"],[8.6,5.53,2.03,"loading"],[9.1,5.54,2.03,"loading"],[9.6,5.53,2.03,"loading"],[10.2,5.53,2.03,"loading"],[10.7,5.52,2.03,"loading"],[11.2,5.53,2.03,"loading"],[11.8,5.53,2.03,"loading"],[12.3,5.53,2.03,"loading"],[12.9,5.53,2.03,"loading"],[13.5,5.54,2.03,"loading"],[14.0,5.52,2.03,"loading"],[14.6,5.54,2.03,"loading"],[15.1,5.53,2.03,"holding"],[15.6,5.53,2.03,"holding"],[16.2,5.53,2.03,"holding"],[16.7,5.53,2.03,"holding"],[17.2,5.53,2.03,"holding"],[17.7,5.53,2.03,"holding"],[18.2,5.54,2.03,"holding"],[18.7,5.54,2.03,"holding"],[19.3,5.54,2.03,"holding"],[19.8,5.54,2.03,"holding"],[20.3,5.54,0.0,"after kill"],[20.9,7.57,0.0,"after kill"],[21.4,7.57,0.0,"after kill"],[21.9,7.57,0.0,"after kill"],[22.5,7.57,0.0,"after kill"],[23.0,7.57,0.0,"after kill"]];
+  const LINUX_RAM_GB = 8.16;
+  const TOP_HELD_GB = Math.max(...SAMPLES.map((sample) => sample[2]));
+
+  // What the script was doing at a sample, and what the reader should see there.
+  function stepOf(seconds, held, phase) {
+    if (phase === "before") return ["sample; sample", "The loader has not started: Linux has all its RAM."];
+    if (phase === "loading" && held < 0.99 * TOP_HELD_GB) return ["python3 hold_model.py \"$model\" > loader.log &\n# bytearray(): the loader writes 2 GB of zeros",
+      "Step 1: the zeros. Each page the loader writes is RAM Linux no longer has."];
+    if (phase === "loading") return ["until grep -q loaded loader.log; do sample; done\n# readinto(): the file is read over the zeros",
+      "Step 2: the file. The RAM is already taken, so nothing moves while the 2.02 GB arrive."];
+    if (phase === "holding") return ["for i in 1 2 3 4 5 6 7 8 9 10; do sample; done",
+      "The loader said “loaded”: it holds the model, as an engine would."];
+    if (held === 0 && seconds === SAMPLES.find((sample) => sample[3] === "after kill")[0])
+      return ["kill \"$pid\"", "The loader is gone; Linux has not counted its RAM back at this look yet."];
+    return ["for i in 1 2 3 4 5 6; do sample; done", "The kernel took the loader’s RAM back."];
+  }
+
+  const slider = document.getElementById("replay-slider");
+  function render() {
+    const [seconds, available, held, phase] = SAMPLES[Number(slider.value)];
+    document.getElementById("replay-line").textContent =
+      `${seconds.toFixed(1).padStart(5)} s   RAM available ${available.toFixed(2)} GB   held by the loader ${held.toFixed(2)} GB   ${phase}`;
+    document.getElementById("bar-available").style.width = `${available / LINUX_RAM_GB * 100}%`;
+    document.getElementById("bar-held").style.width = `${held / LINUX_RAM_GB * 100}%`;
+    const [scriptLine, reading] = stepOf(seconds, held, phase);
+    document.getElementById("replay-step").textContent = scriptLine;
+    document.getElementById("replay-readout").textContent = reading;
+    slider.setAttribute("aria-valuetext", `${seconds.toFixed(1)} seconds, ${phase}`);
+  }
+  slider.addEventListener("input", render);
+  render();
+</script>
+</body>
+</html>

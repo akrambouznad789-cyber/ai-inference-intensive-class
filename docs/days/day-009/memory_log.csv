@@ -1,0 +1,42 @@
+seconds,ram_available_gb,held_by_loader_gb,phase
+0.0,7.58,0.0,before
+0.5,7.58,0.0,before
+1.1,7.58,0.01,loading
+1.6,7.29,0.28,loading
+2.1,6.92,0.65,loading
+2.6,6.77,0.81,loading
+3.7,6.59,1.01,loading
+4.6,6.14,1.42,loading
+5.1,5.76,1.8,loading
+5.6,5.53,2.03,loading
+6.4,5.53,2.03,loading
+7.5,5.53,2.03,loading
+8.0,5.54,2.03,loading
+8.6,5.53,2.03,loading
+9.1,5.54,2.03,loading
+9.6,5.53,2.03,loading
+10.2,5.53,2.03,loading
+10.7,5.52,2.03,loading
+11.2,5.53,2.03,loading
+11.8,5.53,2.03,loading
+12.3,5.53,2.03,loading
+12.9,5.53,2.03,loading
+13.5,5.54,2.03,loading
+14.0,5.52,2.03,loading
+14.6,5.54,2.03,loading
+15.1,5.53,2.03,holding
+15.6,5.53,2.03,holding
+16.2,5.53,2.03,holding
+16.7,5.53,2.03,holding
+17.2,5.53,2.03,holding
+17.7,5.53,2.03,holding
+18.2,5.54,2.03,holding
+18.7,5.54,2.03,holding
+19.3,5.54,2.03,holding
+19.8,5.54,2.03,holding
+20.3,5.54,0.0,after kill
+20.9,7.57,0.0,after kill
+21.4,7.57,0.0,after kill
+21.9,7.57,0.0,after kill
+22.5,7.57,0.0,after kill
+23.0,7.57,0.0,after kill
