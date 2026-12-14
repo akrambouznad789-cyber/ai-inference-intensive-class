@@ -1,0 +1,2 @@
+# Shell scripts keep Linux line ends, even when checked out on Windows: "#!/bin/bash\r" would not run.
+*.sh text eol=lf

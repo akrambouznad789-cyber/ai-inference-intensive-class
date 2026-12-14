@@ -1,0 +1,5 @@
+model file:   /mnt/c/Users/Admin/.ollama/models/blobs/sha256-dde5aa3fc5ffc17176b5e8bdc82f587b24b2678c6c66101bf7da77af9f7ccdff
+before        no loader yet            Linux RAM available 7.54 GB
+just started  PID 902 holds 0.01 GB    Linux RAM available 7.54 GB
+loaded        PID 902 holds 2.03 GB    Linux RAM available 5.55 GB   load time 37.77 s
+after kill    PID 902 holds 0.00 GB    Linux RAM available 7.57 GB

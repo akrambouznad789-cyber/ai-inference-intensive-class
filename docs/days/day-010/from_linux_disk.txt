@@ -1,0 +1,5 @@
+model file:   /home/admin_akram/models/llama3.2-3b.gguf
+before        no loader yet            Linux RAM available 7.57 GB
+just started  PID 837 holds 0.01 GB    Linux RAM available 7.57 GB
+loaded        PID 837 holds 2.03 GB    Linux RAM available 5.52 GB   load time 2.80 s
+after kill    PID 837 holds 0.00 GB    Linux RAM available 7.54 GB
