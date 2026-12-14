@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Day 7 · Paths and files: one model, two disks | AI Inference Intensive Class</title>
-<meta name="description" content="In Linux, every file sits in one tree that starts at /. Inside WSL2 that tree joins two disks, and the same 2.02 GB model took a median 17.7 s to read through /mnt/c against 3.7 s from Linux's own disk.">
+<meta name="description" content="In Linux, every file sits in one tree that starts at /. Inside WSL2 that tree joins two disks, and the same 2.02 GB model took a median 19.3 s to read through /mnt/c against 2.7 s from Linux's own disk.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass+Mono:wght@400;500&family=Overpass:ital,wght@0,200..700;1,300..500&display=swap">
@@ -41,7 +41,7 @@
     <p class="surtitre">Day 7 of 140 · Phase 1: Foundations &amp; the machine</p>
     <div class="compteur" role="img" aria-label="Day 7 of 140"><span style="width: calc(7 / 140 * 100%)"></span></div>
     <h1>Paths and files: one model, two disks</h1>
-    <p class="chapeau">In Linux, every file sits in one tree that starts at <code>/</code>, and a path is the route to it. Inside WSL2, that tree joins two disks: Linux’s own, and Windows’ C: drive behind <code>/mnt/c</code>. With Linux’s file cache emptied, the same 2.02 GB model took a median 17.7 s to read through <code>/mnt/c</code>, and 3.7 s from Linux’s own disk.</p>
+    <p class="chapeau">In Linux, every file sits in one tree that starts at <code>/</code>, and a path is the route to it. Inside WSL2, that tree joins two disks: Linux’s own, and Windows’ C: drive behind <code>/mnt/c</code>. With Linux’s file cache emptied, the same 2.02 GB model took a median 19.3 s to read through <code>/mnt/c</code>, and 2.7 s from Linux’s own disk.</p>
   </header>
 
   <section id="notions">
@@ -65,7 +65,7 @@
           <text class="noeud" x="50" y="64">home/</text>
           <text class="noeud" x="76" y="90">admin_akram/   = ~</text>
           <text class="noeud noeud-menthe" x="102" y="116">models/llama3.2-3b.gguf   1.9G</text>
-          <text class="systeme systeme-menthe" x="430" y="116">ext4 · read in 3.7 s (median)</text>
+          <text class="systeme systeme-menthe" x="430" y="116">ext4 · read in 2.7 s (median)</text>
           <text class="noeud" x="50" y="142">tmp/</text>
           <text class="systeme" x="430" y="142">tmpfs · in RAM</text>
           <text class="noeud" x="50" y="168">proc/</text>
@@ -76,7 +76,7 @@
           <text class="noeud" x="102" y="242">Users/Admin/.ollama/models/</text>
           <text class="noeud" x="128" y="268">manifests/…/llama3.2/3b</text>
           <text class="noeud" x="128" y="294">blobs/sha256-dde5aa3f…   1.9G</text>
-          <text class="systeme" x="430" y="294">9p · read in 17.7 s (median)</text>
+          <text class="systeme" x="430" y="294">9p · read in 19.3 s (median)</text>
         </svg>
       </div>
       <figcaption>A few branches of the tree, with the file system under each one, as <code>df -hT</code> and <code>findmnt</code> report it on this laptop. <code>~</code> is short for the home directory, <code>/home/admin_akram</code>. Linux’s own disk is one 22.9 GB virtual disk file on C:, so both copies of the model end up on the same SSD: what differs is the route.</figcaption>
@@ -151,16 +151,16 @@ $ ls -lh ~/models
           <tr><th>Path to the 2.02 GB model</th><th>File system</th><th>Median of 5 reads</th><th>Fastest – slowest</th><th>Median speed</th></tr>
         </thead>
         <tbody>
-          <tr><td><code>/mnt/c/…/blobs/sha256-dde5…</code></td><td>9p</td><td>17.7 s</td><td>17.5 – 23.8 s</td><td>0.11 GB/s</td></tr>
-          <tr><td><code>~/models/llama3.2-3b.gguf</code></td><td>ext4</td><td>3.7 s</td><td>1.1 – 4.6 s</td><td>0.55 GB/s</td></tr>
+          <tr><td><code>/mnt/c/…/blobs/sha256-dde5…</code></td><td>9p</td><td>19.3 s</td><td>12.7 – 27.9 s</td><td>0.10 GB/s</td></tr>
+          <tr><td><code>~/models/llama3.2-3b.gguf</code></td><td>ext4</td><td>2.7 s</td><td>1.7 – 5.8 s</td><td>0.76 GB/s</td></tr>
         </tbody>
       </table>
     </div>
-    <p>Through <code>/mnt/c</code>, Linux does not read Windows’ disk itself. Each read becomes a request to a file server on the Windows side, over the 9P protocol, and the data comes back the same way. Linux’s own disk is a virtual disk that Linux’s kernel reads with its own file system, ext4; Windows only sees one big file. Here the detour took 4.8 times as long, and every read through <code>/mnt/c</code> was slower than every read from Linux’s own disk.</p>
-    <p>For inference, this is load time: an engine in Linux that read the model from Ollama’s Windows folder would spend about 18 s loading it instead of about 4 (inferred from the reads, not measured with an engine). Microsoft’s documentation gives the same advice for any file: keep the files you work on from Linux in Linux’s own file system.</p>
+    <p>Through <code>/mnt/c</code>, Linux does not read Windows’ disk itself. Each read becomes a request to a file server on the Windows side, over the 9P protocol, and the data comes back the same way. Linux’s own disk is a virtual disk that Linux’s kernel reads with its own file system, ext4; Windows only sees one big file. Here the detour took 7.2 times as long, and every read through <code>/mnt/c</code> was slower than every read from Linux’s own disk.</p>
+    <p>For inference, this is load time: an engine in Linux that read the model from Ollama’s Windows folder would spend about 19 s loading it instead of about 3 (inferred from the reads, not measured with an engine). Microsoft’s documentation gives the same advice for any file: keep the files you work on from Linux in Linux’s own file system.</p>
 
     <h3>Conditions of the measurement</h3>
-    <p>Windows 10 (build 19045), WSL 2 with Ubuntu 26.04 and Linux kernel 6.18, default settings. Linux’s file cache was emptied before each read; Windows’ own file cache was not, and it may hold parts of either file. The laptop was not quiet: other work ran in parallel, and Windows had about 1.8 GB of RAM available just after the notebook. In four test runs before this one, the medians were 11.5 to 13.0 s through <code>/mnt/c</code> and 1.0 to 4.0 s from Linux’s own disk: the gap varied from 3 to 12 times, but across all 21 reads per path, the fastest read through <code>/mnt/c</code> (7.4 s) stayed slower than the slowest read from Linux’s own disk (4.9 s). Why reads from Linux’s own disk vary so much is not established here.</p>
+    <p>Windows 10 (build 19045), WSL 2 with Ubuntu 26.04 and Linux kernel 6.18, default settings. Linux’s file cache was emptied before each read; Windows’ own file cache was not, and it may hold parts of either file. What else ran on the laptop during this run was not recorded. In five runs before this one, by the AI assistant, the medians were 11.5 to 17.7 s through <code>/mnt/c</code> and 1.0 to 4.0 s from Linux’s own disk: the gap varied from 3 to 12 times, but over all these runs, the fastest read through <code>/mnt/c</code> (7.4 s) stayed slower than the slowest read from Linux’s own disk (5.8 s). Why reads from Linux’s own disk vary so much is not established here.</p>
 
     <h3>What to read</h3>
     <p>William Shotts, <a href="https://linuxcommand.org/lc3_lts0020.php">“Learning the shell, Lesson 2: Navigation”</a>, section “cd”: the two paragraphs on absolute and relative pathnames, then “A Few Shortcuts”. Then <a href="https://linuxcommand.org/lc3_lts0070.php">Lesson 7, “I/O Redirection”</a>, sections “Standard Output” and “Pipelines”. Then Microsoft Learn, <a href="https://learn.microsoft.com/en-us/windows/wsl/filesystems#file-storage-and-performance-across-file-systems">“Working across file systems”</a>: what to look for is the sentence that says where to keep files when you work from Linux.</p>
@@ -185,8 +185,8 @@ $ ls -lh ~/models
     <h2><span class="numero">3</span>What I did, in my words</h2>
     <p>Basically, what I did was learn to navigate in Linux from Ubuntu, and understand how relative and absolute paths work: an absolute path starts with “/”, and a relative path lets me move through the folders more dynamically. I also came back to GiB: of course, Linux counts sizes in binary too.</p>
     <figure>
-      <img src="model_read_two_paths_sombre.png" width="1189" height="465" alt="Horizontal bar chart, seconds to read the 2.02 GB model, measured on this laptop. Top row, grey, Windows' C: drive through /mnt/c: a bar to the median, 17.7 s, with five dots for the five reads, from 17.5 to 23.8 s. Bottom row, mint, Linux's own disk under ~/models: a bar to the median, 3.7 s, with five dots from 1.1 to 4.6 s.">
-      <figcaption>Seconds to read the 2.02 GB model, with Linux’s file cache emptied before each read. Bar: the median of 5 reads; dots: each read. Grey: through <code>/mnt/c</code> (9p); mint: from Linux’s own disk (ext4). Measured with other work running on the laptop.</figcaption>
+      <img src="model_read_two_paths_sombre.png" width="1189" height="465" alt="Horizontal bar chart, seconds to read the 2.02 GB model, measured on this laptop. Top row, grey, Windows' C: drive through /mnt/c: a bar to the median, 19.3 s, with five dots for the five reads, from 12.7 to 27.9 s. Bottom row, mint, Linux's own disk under ~/models: a bar to the median, 2.7 s, with five dots from 1.7 to 5.8 s.">
+      <figcaption>Seconds to read the 2.02 GB model, with Linux’s file cache emptied before each read. Bar: the median of 5 reads; dots: each read. Grey: through <code>/mnt/c</code> (9p); mint: from Linux’s own disk (ext4).</figcaption>
     </figure>
     <p>The notebook: <a href="https://github.com/akrambouznad789-cyber/ai-inference-intensive-class/blob/main/docs/days/day-007/day-007.ipynb">day-007.ipynb</a> · the numbers: <a href="model_read_two_paths.csv">model_read_two_paths.csv</a>.</p>
   </section>
@@ -227,7 +227,7 @@ $ ls -lh ~/models
         <a class="bouton-source" href="https://docs.kernel.org/admin-guide/sysctl/vm.html#drop-caches">Read the section ↗</a>
       </li>
     </ul>
-    <p class="attribution">Notions, demo and notebook: the AI assistant. The terminal commands and the notebook were run on this laptop by the AI assistant, at Akram’s request. Words: Akram. English translation of his words: the AI assistant.</p>
+    <p class="attribution">Notions, demo and notebook: the AI assistant. The terminal commands were run on this laptop by the AI assistant, at Akram’s request; the notebook, with the measurement shown here, was run by Akram. Words: Akram. English translation of his words: the AI assistant.</p>
   </section>
   <footer class="pied">
     <div class="pied-colonnes">
@@ -248,7 +248,7 @@ $ ls -lh ~/models
     "/mnt/c/Users", "/mnt/c/Users/Admin", "/mnt/c/Users/Admin/.ollama", "/mnt/c/Users/Admin/.ollama/models",
     "/mnt/c/Users/Admin/.ollama/models/blobs", "/mnt/c/Users/Admin/.ollama/models/manifests",
   ]);
-  const MEDIAN_READ_SECONDS = { ext4: 3.7, "9p": 17.7 };   // measured in this day's notebook
+  const MEDIAN_READ_SECONDS = { ext4: 2.7, "9p": 19.3 };   // measured in this day's notebook
   const STARTS = ["~", "/mnt/c/Users/Admin", "/"];
   const TYPED_PATHS = ["models", "..", "../../../home", "../../../../home", "/home", ".ollama/models/blobs",
                        "../../mnt/c/Users/Admin/.ollama/models/blobs", "/mnt/c/Users/Admin/.ollama/models/blobs", "/blobs"];
