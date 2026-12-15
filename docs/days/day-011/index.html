@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Day 11 · CPU vs GPU: more workers, more products per second | AI Inference Intensive Class</title>
+<meta name="description" content="A matrix multiplication is billions of products that do not wait for each other: a GPU does them with thousands of simple workers, a CPU with a few strong ones. On this laptop, 8 threads made one multiplication 2.7 times faster than 1. A T4's spec sheet says 40 times more operations per second, but its pipe to memory is only 6.25 times wider, and writing a token waits on the pipe.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass+Mono:wght@400;500&family=Overpass:ital,wght@0,200..700;1,300..500&display=swap">
+<link rel="stylesheet" href="../../style.css">
+<style>
+  #mots img { display: block; max-width: 100%; height: auto; }
+  pre.sortie { margin: 0; padding: 14px 16px; overflow-x: auto; font-family: var(--police-code); font-size: 0.8rem; line-height: 1.6;
+               background: var(--surface); border: 1px solid var(--filet); border-radius: 3px; color: var(--secondaire); }
+
+  /* Demo: 64 products, done in rounds by 4 or by 64 workers */
+  .grille-produits { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; max-width: 22rem; }
+  .grille-produits span { aspect-ratio: 1; border: 1px solid var(--filet-fort); border-radius: 2px; background: transparent; transition: background 0.12s; }
+  .grille-produits span.en-cours { background: var(--marque); border-color: var(--marque); }
+  .grille-produits span.fait { background: var(--neutre); border-color: var(--neutre); }
+</style>
+</head>
+<body class="classe-inference">
+<main class="page-jour">
+  <nav class="barre" aria-label="Related pages">
+    <a class="signature" href="https://akrambouznad789-cyber.github.io/"><svg viewBox="0 0 30 10" aria-hidden="true"><circle cx="4" cy="5" r="3.2" fill="currentColor"/><line x1="7.6" y1="5" x2="22.4" y2="5" stroke="currentColor" stroke-width="1.4"/><circle cx="26" cy="5" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>akram bouznad</a>
+    <ul class="liens-haut">
+      <li><a href="../../index.html">← The 140-day route</a></li>
+      <li><a href="https://akrambouznad789-cyber.github.io/roadmap-ia/">Roadmap</a></li>
+    </ul>
+  </nav>
+
+  <header class="entete">
+    <p class="surtitre">Day 11 of 140 · Phase 1: Foundations &amp; the machine</p>
+    <div class="compteur" role="img" aria-label="Day 11 of 140"><span style="width: calc(11 / 140 * 100%)"></span></div>
+    <h1>CPU vs GPU: more workers, more products per second</h1>
+    <p class="chapeau">A matrix multiplication is billions of products that do not wait for each other. A CPU does them with a few strong workers; a GPU, with thousands of simple ones. On this laptop, 8 threads made one multiplication 2.7 times faster than 1, because there are only 4 real cores. A T4’s spec sheet says 40 times more operations per second than this laptop measured, but its pipe to memory is only 6.25 times wider, and writing a token waits on the pipe.</p>
+  </header>
+
+  <section id="notions">
+    <h2><span class="numero">1</span>Notions</h2>
+
+    <h3>A matrix multiplication is a pile of independent products</h3>
+    <p>Day 1 showed that running a model means multiplying an input by its weights. Look at what that multiplication is made of:</p>
+    <pre class="sortie">x = [1, 2, 3, 4]        W: 4 rows × 3 columns = 12 weights
+                            col 1  col 2  col 3
+                              1      0      2
+                              0      1      1
+                              2      1      0
+                              1      0      1
+
+output 1 = 1·1 + 2·0 + 3·2 + 4·1 = 11
+output 2 = 1·0 + 2·1 + 3·1 + 4·0 =  5
+output 3 = 1·2 + 2·1 + 3·0 + 4·1 =  8
+           └── 12 products: none of them waits for another</pre>
+    <p>The 2 GB model of the earlier days has about 3 billion weights, so writing one token takes about 3 billion such products, one per weight. None of them needs another’s result before it can start.</p>
+
+    <h3>A few strong workers, or thousands of simple ones</h3>
+    <pre class="pseudo">CPU: for each batch of products:      # one batch after another
+         do the products of the batch
+GPU: start one thread per product     # all at the same time
+     add up each column</pre>
+    <p>A CPU is built for sequential, complicated work: the operating system, Python, every <code>if</code>. A GPU is built to repeat one small operation on a mountain of independent data. Kiely puts the scale in numbers: a CPU has dozens to hundreds of threads, a GPU tens to hundreds of thousands. This laptop’s Core i5-1135G7 has 4 cores and 8 threads; each core also does 16 float32 products per instruction with its 512-bit vector instructions. The T4, a datacenter GPU that Colab lends for free, has 2,560 CUDA cores.</p>
+
+    <h3>What can happen at the same time, and what cannot</h3>
+    <pre class="sortie">token 1 ──────► token 2 ──────► token 3        one after another
+   │               │
+   └ 3 billion     └ 3 billion                    at the same time
+     products        products</pre>
+    <p>Token 2 needs token 1 before it can be computed, so the tokens of an answer come one after another. Inside each token, the 3 billion products can all run at once: that is where a GPU’s thousands of workers help.</p>
+
+    <h3>More workers do not mean faster tokens</h3>
+    <p>To write one token, the whole model has to travel from memory to the workers. Days 3 to 5 worked out that pipe for this laptop: its RAM gives at most 2 channels × 8 bytes × 3,200 MT/s = 51.2 GB/s. A T4’s memory gives 320 GB/s, according to NVIDIA’s spec sheet. For the 2.02 GB model, both are theoretical bounds:</p>
+    <div class="defilant">
+      <table class="chiffres">
+        <thead>
+          <tr><th>Machine</th><th>Workers</th><th>Pipe to memory</th><th>Ceiling for a 2.02 GB model</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>this laptop (CPU)</td><td>4 cores, 8 threads</td><td>51.2 GB/s</td><td>51.2 ÷ 2.02 ≈ 25 tokens/s</td></tr>
+          <tr><td>T4 (GPU)</td><td>2,560 CUDA cores</td><td>320 GB/s</td><td>320 ÷ 2.02 ≈ 158 tokens/s</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>640 times more workers, about 6 times more tokens per second (theoretical bounds). Workers that wait for the weights to arrive do not go faster.</p>
+
+    <h3>The measurement: one multiplication, 1 to 8 workers</h3>
+    <p>Two 2,048 × 2,048 matrices of float32 numbers, 16.8 MB each. Multiplying them takes 2,048 × 2,048 × 2,048 = 8,589,934,592 products, each followed by an addition: 17.2 billion operations. The notebook let numpy use 1, 2, 4, then 8 threads, timed the multiplication 7 times for each, and kept the median.</p>
+    <div class="defilant">
+      <table class="chiffres">
+        <thead>
+          <tr><th>Workers (threads)</th><th>Median time</th><th>Speed</th><th>Speed-up, measured</th><th>If sharing were perfect</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>0.228 s</td><td>75.3 GFLOP/s</td><td>×1.0</td><td>×1</td></tr>
+          <tr><td>2</td><td>0.133 s</td><td>129.5 GFLOP/s</td><td>×1.7</td><td>×2</td></tr>
+          <tr><td>4</td><td>0.100 s</td><td>172.4 GFLOP/s</td><td>×2.3</td><td>×4</td></tr>
+          <tr><td>8</td><td>0.084 s</td><td>204.4 GFLOP/s</td><td>×2.7</td><td>×8</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>More workers did more operations per second, but far from perfect sharing. From 4 to 8 threads, almost nothing was added: the 8 threads are 2 per core, and the two threads of a core share the same units, so the second one only fills the gaps of the first. Why only ×2.3 with 4 real cores was not measured here. Two likely reasons: one core alone may run up to 4.20 GHz (Intel’s spec), while 4 busy cores share the laptop’s power and heat budget; and the 4 cores share the same pipe to the RAM.</p>
+
+    <h3>Next to a GPU</h3>
+    <div class="defilant">
+      <table class="chiffres">
+        <thead>
+          <tr><th>Machine</th><th>Operations per second (float32)</th><th>Pipe to memory</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>this laptop</td><td>204.4 GFLOP/s</td><td>51.2 GB/s</td></tr>
+          <tr><td>T4</td><td>8,100 GFLOP/s</td><td>320 GB/s</td></tr>
+        </tbody>
+        <tfoot>
+          <tr><td>T4 ÷ laptop</td><td>×39.6</td><td>×6.25</td></tr>
+        </tfoot>
+      </table>
+    </div>
+    <p class="note">The laptop’s 204.4 GFLOP/s was measured, with 8 threads. Its pipe is a theoretical bound, and both T4 numbers come from NVIDIA’s spec sheet (theoretical bounds).</p>
+    <p>The GPU computes about 40 times faster, but its pipe is only 6.25 times wider. Writing a token reads all the weights once, so the pipe decides: about 6 times more tokens per second, not 40. Day 14 turns this into the roofline model.</p>
+
+    <h3>Conditions of the measurement</h3>
+    <p>Windows 10 (build 19045), Core i5-1135G7, 2 × 8 GB of DDR4-3200. Python 3.14, numpy 2.5.4 with OpenBLAS 0.3.34 (it picked its SkylakeX kernel, which uses the 512-bit vector instructions), the number of threads set with threadpoolctl. One warm-up run, then 7 timed runs per thread count. One run of the notebook, by Akram. Three earlier runs by the AI assistant, on the same laptop: 107 to 110 GFLOP/s with 1 thread, 318 to 340 GFLOP/s with 8, ×2.9 to ×3.2. Whether the laptop was plugged in and what else was running were not recorded; both change how fast the cores run. The T4 numbers come from NVIDIA’s spec sheet: no GPU was measured.</p>
+
+    <h3>What to read</h3>
+    <p>Philip Kiely, <em>Inference Engineering</em>, <a href="https://www.baseten.co/inference-engineering/book/03-hardware/gpu-architecture/">section 3.1, GPU Architecture</a>: the opening paragraphs, before 3.1.1. What to look for is the sentence that sets the CPU’s sequential work against the GPU’s massively parallel work.</p>
+  </section>
+
+  <section id="demo">
+    <h2><span class="numero">2</span>Demo</h2>
+    <div class="carte">
+      <p class="note">64 independent products, like the 12 of the example above. Pick the number of workers and watch how many rounds it takes.</p>
+      <div class="commandes">
+        <button type="button" class="bouton" id="cpu-workers" aria-pressed="false">4 workers (a CPU)</button>
+        <button type="button" class="bouton" id="gpu-workers" aria-pressed="false">64 workers (a GPU)</button>
+      </div>
+      <div class="grille-produits" id="products" aria-hidden="true"></div>
+      <p class="lecture" id="rounds-readout" aria-live="polite">Pick a number of workers.</p>
+      <p class="note">An illustration, not a measurement. Each square is one product; mint squares are being done in this round, grey ones are done. A real CPU core also does 16 float32 products per instruction, and a real GPU has thousands of workers: the gap is the same idea, much larger.</p>
+    </div>
+  </section>
+
+  <section id="mots">
+    <h2><span class="numero">3</span>What I did, in my words</h2>
+    <p>First I worked out the size of the job: each matrix takes 16.8 MB of memory, and the multiplication does i × j × k products (here i = j = k = 2,048), each followed by an addition. Then I compared several numbers of threads to see their effect on the GFLOP/s: 8 times more threads gave barely 3 times more operations per second than one worker alone. That is because my CPU really has 4 cores: the 8 threads cannot be used properly because of the hardware’s limits, so the workers are held back. Finally, I compared my laptop with a datacenter GPU, the T4, and the difference is huge. CUDA computing seems to work differently, I think. But writing a token is still limited by the memory bandwidth, the pipe between the RAM and the processor.</p>
+    <figure>
+      <img src="more_workers_sombre.png" width="1027" height="585" alt="Line chart, measured on this laptop: speed-up of one 2,048 by 2,048 float32 matrix multiplication over 1 worker, for 1, 2, 4 and 8 threads. Measured (mint): ×1.0, ×1.7, ×2.3, ×2.7. Perfect sharing (grey dashes): ×1, ×2, ×4, ×8. A vertical line marks the 4 real cores.">
+      <figcaption>Speed-up of the same matrix multiplication over 1 worker. Mint: measured on this laptop (median of 7 runs); grey dashes: perfect sharing. Past the 4 real cores, the extra threads add almost nothing.</figcaption>
+    </figure>
+    <p>The notebook: <a href="https://github.com/akrambouznad789-cyber/ai-inference-intensive-class/blob/main/docs/days/day-011/day-011.ipynb">day-011.ipynb</a> · the results: <a href="more_workers.csv">more_workers.csv</a>.</p>
+  </section>
+
+  <section id="sources" class="sources">
+    <h2>Sources</h2>
+    <ul class="cartes-sources">
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · Philip Kiely, Inference Engineering</p>
+        <h3>3.1 GPU Architecture</h3>
+        <p class="passage">The opening paragraphs, before 3.1.1 Compute; then 3.1.1 for CUDA cores, Tensor Cores and threads</p>
+        <p class="citation">“GPUs are great at performing one uniform operation on thousands of independent pieces of data.” (Philip Kiely)</p>
+        <a class="bouton-source" href="https://www.baseten.co/inference-engineering/book/03-hardware/gpu-architecture/">Read the section ↗</a>
+      </li>
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · inference-engineering.com</p>
+        <h3>Hardware &amp; Memory: Why Bandwidth Beats FLOPS</h3>
+        <p class="passage">Section “The roofline model”: why more compute does not make one token faster</p>
+        <p class="citation">“LLM inference is memory-bandwidth-bound, not compute-bound.”</p>
+        <a class="bouton-source" href="https://inference-engineering.com/guide-hardware-memory.html">Read the guide ↗</a>
+      </li>
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · NVIDIA</p>
+        <h3>NVIDIA T4</h3>
+        <p class="passage">Section “NVIDIA T4 Specifications”: 2,560 CUDA cores, 8.1 TFLOPS in FP32, 16 GB of GDDR6 at 320+ GB/s</p>
+        <a class="bouton-source" href="https://www.nvidia.com/en-us/data-center/tesla-t4/">Read the specifications ↗</a>
+      </li>
+      <li class="carte-source">
+        <p class="type-source"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>Reading · Intel</p>
+        <h3>Intel Core i5-1135G7</h3>
+        <p class="passage">Specifications: 4 cores, 8 threads, max turbo frequency 4.20 GHz, DDR4-3200 memory</p>
+        <a class="bouton-source" href="https://www.intel.com/content/www/us/en/products/sku/208658/intel-core-i51135g7-processor-8m-cache-up-to-4-20-ghz/specifications.html">Read the specifications ↗</a>
+      </li>
+    </ul>
+    <p class="attribution">Notions, demo and notebook: the AI assistant. The notebook was run by Akram on this laptop; its predictions and its numbers are his. Words: Akram. English translation of his words: the AI assistant.</p>
+  </section>
+  <footer class="pied">
+    <div class="pied-colonnes">
+      <div><p class="pied-titre">Classes</p><ul><li><a href="https://akrambouznad789-cyber.github.io/applied-ai-intensive-class/">Applied AI</a></li><li><a href="https://akrambouznad789-cyber.github.io/ai-inference-intensive-class/">AI Inference</a></li></ul></div>
+      <div><p class="pied-titre">Path</p><ul><li><a href="https://akrambouznad789-cyber.github.io/">Showcase</a></li><li><a href="https://akrambouznad789-cyber.github.io/roadmap-ia/">Roadmap</a></li></ul></div>
+      <div><p class="pied-titre">Code</p><ul><li><a href="https://github.com/akrambouznad789-cyber">GitHub</a></li></ul></div>
+      <div><p class="pied-titre">Contact</p><ul><li><a href="https://www.linkedin.com/in/akram-bouznad-68aa7b292/">LinkedIn</a></li></ul></div>
+    </div>
+    <svg class="pied-nom" viewBox="0 0 1000 128" role="img" aria-label="Akram Bouznad"><text x="0" y="106" font-size="150" textLength="1000" lengthAdjust="spacingAndGlyphs">akram bouznad</text></svg>
+    <p class="pied-bas"><span>Local models and running things on premise.</span><span>Polytechnique Montréal · CIRANO</span></p>
+  </footer>
+</main>
+<script>
+  // 64 independent products, done in rounds: each round, every worker takes one product.
+  const PRODUCT_COUNT = 64;
+  const ROUND_MILLISECONDS = 280;
+  const grid = document.getElementById("products");
+  const readout = document.getElementById("rounds-readout");
+  const squares = Array.from({ length: PRODUCT_COUNT }, () => grid.appendChild(document.createElement("span")));
+  const buttons = { 4: document.getElementById("cpu-workers"), 64: document.getElementById("gpu-workers") };
+  let timer = null;
+
+  function play(workers) {
+    clearInterval(timer);
+    Object.entries(buttons).forEach(([count, button]) => button.setAttribute("aria-pressed", String(Number(count) === workers)));
+    squares.forEach((square) => square.className = "");
+    const totalRounds = Math.ceil(PRODUCT_COUNT / workers);
+    let round = 0;
+    function step() {
+      squares.forEach((square) => { if (square.className === "en-cours") square.className = "fait"; });
+      if (round === totalRounds) {
+        clearInterval(timer);
+        readout.innerHTML = `<strong>${workers} workers: ${totalRounds} round${totalRounds > 1 ? "s" : ""}</strong> for ${PRODUCT_COUNT} products.`;
+        return;
+      }
+      squares.slice(round * workers, (round + 1) * workers).forEach((square) => square.className = "en-cours");
+      round += 1;
+      readout.textContent = `${workers} workers · round ${round} of ${totalRounds} · ${Math.min(round * workers, PRODUCT_COUNT)} of ${PRODUCT_COUNT} products`;
+    }
+    step();
+    timer = setInterval(step, ROUND_MILLISECONDS);
+  }
+  buttons[4].addEventListener("click", () => play(4));
+  buttons[64].addEventListener("click", () => play(64));
+</script>
+</body>
+</html>

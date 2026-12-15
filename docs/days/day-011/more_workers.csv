@@ -1,0 +1,5 @@
+workers (threads),median time (s),fastest (s),slowest (s),speed (GFLOP/s),"speed-up, measured","speed-up, if sharing were perfect"
+1,0.228,0.212,0.27,75.319,1.0,1.0
+2,0.133,0.129,0.173,129.472,1.719,2.0
+4,0.1,0.088,0.151,172.41,2.289,4.0
+8,0.084,0.076,0.109,204.383,2.714,8.0
